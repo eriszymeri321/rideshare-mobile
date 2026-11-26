@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 
 type Njoftim = {
   id: number; status: "pranuar" | "refuzuar"; krijuar_me: string;
@@ -10,17 +10,35 @@ type Njoftim = {
 };
 
 export default function Njoftimet() {
+  const router = useRouter();
   const [njoftimet, setNjoftimet] = useState<Njoftim[]>([]);
   const [gabimi, setGabimi] = useState("");
+  const [toasts, setToasts] = useState<Njoftim[]>([]);
+  const [autentikuar, setAutentikuar] = useState(false);
+  const ngarkuarFillimisht = useRef(false);
+  const idsTeParaqitura = useRef(new Set<number>());
   const lexo = useCallback(async () => {
     try {
       const response = await fetch("/api/njoftimet", { cache: "no-store" });
-      if (response.status === 401) { setNjoftimet([]); setGabimi(""); return; }
+      if (response.status === 401) { setAutentikuar(false); setNjoftimet([]); setToasts([]); setGabimi(""); return; }
       if (!response.ok) throw new Error("Njoftimet nuk u ngarkuan.");
+      setAutentikuar(true);
       const data = await response.json() as { njoftimet: Njoftim[] };
+      if (ngarkuarFillimisht.current) {
+        const teReja = data.njoftimet.filter((n) => !idsTeParaqitura.current.has(n.id) && !n.lexuar_me);
+        if (teReja.length) setToasts((radha) => [...radha, ...teReja]);
+      }
+      data.njoftimet.forEach((n) => idsTeParaqitura.current.add(n.id));
+      ngarkuarFillimisht.current = true;
       setNjoftimet(data.njoftimet); setGabimi("");
     } catch { setGabimi("Njoftimet do të ringarkohen kur lidhja të jetë aktive."); }
   }, []);
+
+  useEffect(() => {
+    if (!toasts.length) return;
+    const timer = window.setTimeout(() => setToasts((radha) => radha.slice(1)), 5000);
+    return () => window.clearTimeout(timer);
+  }, [toasts]);
 
   useEffect(() => {
     const fillimi = window.setTimeout(() => { void lexo(); }, 0);
@@ -28,24 +46,36 @@ export default function Njoftimet() {
     return () => { window.clearTimeout(fillimi); window.clearInterval(timer); };
   }, [lexo]);
 
-  async function shenoLexuar(id: number) {
-    try {
-      const response = await fetch("/api/njoftimet", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }), keepalive: true });
-      if (!response.ok) throw new Error();
-      setNjoftimet((lista) => lista.map((n) => n.id === id ? { ...n, lexuar_me: new Date().toISOString() } : n));
-    } catch { setGabimi("Njoftimi nuk u shënua si i lexuar. Provo sërish."); }
+  async function hape(n: Njoftim) {
+    setGabimi("");
+    if (!n.lexuar_me) {
+      try {
+        const response = await fetch("/api/njoftimet", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: n.id }) });
+        if (!response.ok) throw new Error();
+        setNjoftimet((lista) => lista.map((item) => item.id === n.id ? { ...item, lexuar_me: new Date().toISOString() } : item));
+      } catch { setGabimi("Njoftimi nuk u shënua si i lexuar. Mbetet i palexuar; provo sërish."); return; }
+    }
+    setToasts((radha) => radha.filter((item) => item.id !== n.id));
+    router.push(`/udhetimi/${encodeURIComponent(n.udhetim_id)}#kerkesa-${n.kerkesa_id}`);
   }
 
-  if (!njoftimet.length && !gabimi) return null;
-  return <section aria-label="Njoftimet" className="notifications">
-    <h2>Njoftimet {njoftimet.some((n) => !n.lexuar_me) && <span>· të palexuara</span>}</h2>
-    {gabimi && <p role="status">{gabimi}</p>}
-    {njoftimet.map((n) => <article className={`notification ${n.lexuar_me ? "is-read" : "is-unread"}`} key={n.id}>
-      <p><strong>Kërkesa {n.status === "pranuar" ? "u pranua" : "u refuzua"}</strong> për udhëtimin {n.nisja} – {n.destinacioni}.</p>
-      <Link href={`/udhetimi/${encodeURIComponent(n.udhetim_id)}#kerkesa-${n.kerkesa_id}`} onClick={() => { if (!n.lexuar_me) void shenoLexuar(n.id); }}>
-        Hap kërkesën #{n.kerkesa_id} dhe udhëtimin
-      </Link>
-      {!n.lexuar_me && <button type="button" onClick={() => void shenoLexuar(n.id)}>Shëno si të lexuar</button>}
-    </article>)}
-  </section>;
+  if (!autentikuar && !gabimi && !toasts.length) return null;
+  const tePalexuara = njoftimet.filter((n) => !n.lexuar_me).length;
+  return <>
+    <section aria-label="Njoftimet" className="notifications">
+      <h2>Njoftimet <span className="notification-count" aria-label={`${tePalexuara} të palexuara`}>{tePalexuara}</span></h2>
+      {gabimi && <p role="alert">{gabimi}</p>}
+      {njoftimet.map((n) => <article className={`notification ${n.lexuar_me ? "is-read" : "is-unread"}`} key={n.id}>
+        <p><strong>Kërkesa {n.status === "pranuar" ? "u pranua" : "u refuzua"}</strong> për udhëtimin {n.nisja} – {n.destinacioni}.</p>
+        <p>Kërkesa #{n.kerkesa_id}</p>
+        <button type="button" onClick={() => void hape(n)}>Hap kërkesën #{n.kerkesa_id}</button>
+      </article>)}
+    </section>
+    {toasts[0] && <aside className="notification-toast" role="status" aria-live="polite">
+      <strong>Njoftim i ri</strong>
+      <p>Kërkesa #{toasts[0].kerkesa_id} u {toasts[0].status === "pranuar" ? "pranua" : "refuzua"}.</p>
+      <button type="button" onClick={() => void hape(toasts[0])}>Hap kërkesën</button>
+      <button type="button" aria-label="Mbyll njoftimin" onClick={() => setToasts((radha) => radha.slice(1))}>Mbyll</button>
+    </aside>}
+  </>;
 }

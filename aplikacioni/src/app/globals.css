@@ -92,6 +92,31 @@ section {
 .notifications h2 span {
   color: #ffd58a;
 }
+.notification-count {
+  display: inline-grid;
+  min-width: 1.6em;
+  min-height: 1.6em;
+  place-items: center;
+  margin-left: 6px;
+  border-radius: 999px;
+  background: #375d76;
+  color: #fff;
+  font-size: 0.8rem;
+}
+.notification-toast {
+  position: fixed;
+  z-index: 20;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  width: min(360px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid #89ddff;
+  border-radius: 12px;
+  background: #1d3040;
+  box-shadow: 0 8px 32px #0008;
+}
+.notification-toast p { margin: 8px 0; }
+.notification-toast button { margin: 4px 8px 0 0; }
 .notification {
   display: grid;
   gap: 6px;

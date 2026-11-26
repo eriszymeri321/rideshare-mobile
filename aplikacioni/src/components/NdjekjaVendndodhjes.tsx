@@ -111,6 +111,13 @@ export function NdjekjaVendndodhjes({ udhetimId }: { udhetimId: string }) {
     if (pollId.current !== null) window.clearInterval(pollId.current);
   }, []);
 
+  useEffect(() => {
+    if (!teDhena || !window.location.hash.startsWith("#kerkesa-")) return;
+    const id = window.location.hash.slice(1);
+    const timer = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "center" }), 100);
+    return () => window.clearTimeout(timer);
+  }, [teDhena]);
+
   async function dergo(body: Record<string, unknown>) {
     if (!navigator.onLine) throw new Error("Je offline. Veprimi do të jetë i disponueshëm pasi të rilidhesh.");
     const response = await fetch(api, {
