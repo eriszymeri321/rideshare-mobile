@@ -51,6 +51,7 @@ export async function GET(_request: Request, { params }: Context) {
       viewer: { emri: ctx.profili.emri, roli: ctx.profili.roli, eshteShofer },
       udhetim: { vende: Number(ctx.udhetimi.vende) },
       kaShoferTjeter: Boolean(ctx.udhetimi.shofer_id && !eshteShofer),
+      kerkesaId: ctx.kerkesa?.id ?? null,
       statusKerkese: ctx.kerkesa?.status ?? null,
       kerkesatPerShoferin,
       pozicionet,
@@ -116,12 +117,27 @@ export async function POST(request: Request, { params }: Context) {
                 AND udhetim_id = ${id} AND status = 'pranuar'
                 AND ndryshuar_me > transaction_timestamp()
             )`,
+          ctx.sql`INSERT INTO njoftimet (marres_id, kerkesa_id, udhetim_id, status)
+            SELECT k.udhetar_id, k.id, k.udhetim_id, k.status
+            FROM kerkesat_udhetimit k
+            WHERE k.id = ${Number(body.kerkesaId)} AND k.udhetim_id = ${id}
+              AND k.status = 'pranuar' AND k.ndryshuar_me > transaction_timestamp()
+            ON CONFLICT (kerkesa_id, status) DO NOTHING`,
         ]);
         rows = changed;
       } else {
-        rows = await ctx.sql`UPDATE kerkesat_udhetimit SET status = 'refuzuar', ndryshuar_me = now()
-          WHERE id = ${Number(body.kerkesaId)} AND udhetim_id = ${id} AND status = 'ne_pritje'
-          RETURNING id`;
+        const [, changed] = await ctx.sql.transaction([
+          ctx.sql`UPDATE kerkesat_udhetimit SET status = 'refuzuar', ndryshuar_me = clock_timestamp()
+            WHERE id = ${Number(body.kerkesaId)} AND udhetim_id = ${id} AND status = 'ne_pritje'
+            RETURNING id`,
+          ctx.sql`INSERT INTO njoftimet (marres_id, kerkesa_id, udhetim_id, status)
+            SELECT k.udhetar_id, k.id, k.udhetim_id, k.status
+            FROM kerkesat_udhetimit k
+            WHERE k.id = ${Number(body.kerkesaId)} AND k.udhetim_id = ${id}
+              AND k.status = 'refuzuar' AND k.ndryshuar_me > transaction_timestamp()
+            ON CONFLICT (kerkesa_id, status) DO NOTHING`,
+        ]);
+        rows = changed;
       }
       if (!rows.length) return Response.json({ error: "Kërkesa nuk u gjet ose është trajtuar." }, { status: 409 });
       return Response.json({ ok: true });

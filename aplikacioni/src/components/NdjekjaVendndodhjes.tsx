@@ -16,6 +16,7 @@ type TeDhena = {
   viewer: { emri: string; roli: "shofer" | "udhetar"; eshteShofer: boolean };
   udhetim: { vende: number };
   kaShoferTjeter: boolean;
+  kerkesaId: number | null;
   statusKerkese: string | null;
   kerkesatPerShoferin: { id: number; emri: string; status: "ne_pritje" | "pranuar" | "refuzuar"; eshteKerkesaIme: boolean }[];
   pozicionet: Pozicioni[];
@@ -240,7 +241,7 @@ export function NdjekjaVendndodhjes({ udhetimId }: { udhetimId: string }) {
           {veprimNePritje ? "Po dërgohet…" : teDhena.udhetim.vende < 1 ? "Nuk ka vende të lira" : "Kërko vend dhe qasje te vendndodhja"}
         </button>
       )}
-      {teDhena.statusKerkese && <div className="request-status-card" role="status">
+      {teDhena.statusKerkese && <div className="request-status-card" id={teDhena.kerkesaId ? `kerkesa-${teDhena.kerkesaId}` : undefined} role="status">
         <span>{teDhena.viewer.roli === "shofer" ? "Kërkesa jote e dërguar si udhëtar" : "Kërkesa ime"}</span>
         <strong className={`request-status request-status-${teDhena.statusKerkese}`}>{etiketaStatusit}</strong>
         {offline && <small>Statusi i fundit i njohur · nuk është konfirmuar që është ende i përditësuar.</small>}
@@ -249,7 +250,7 @@ export function NdjekjaVendndodhjes({ udhetimId }: { udhetimId: string }) {
       </div>}
       {teDhena.viewer.eshteShofer && teDhena.kerkesatPerShoferin.length > 0 && <div className="request-list">
         <h3>Kërkesat për udhëtim</h3>
-        {teDhena.kerkesatPerShoferin.map((k) => <article className="request-entry" key={k.id}>
+        {teDhena.kerkesatPerShoferin.map((k) => <article className="request-entry" id={`kerkesa-${k.id}`} key={k.id}>
           <strong>{k.emri}{k.eshteKerkesaIme ? " (kërkesa jote si udhëtar)" : ""}</strong>
           <span>{k.status === "ne_pritje" ? "Në pritje" : k.status === "pranuar" ? "U pranua" : "U refuzua"}</span>
           {k.status === "ne_pritje" && <>

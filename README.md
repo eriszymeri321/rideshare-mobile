@@ -1,5 +1,14 @@
 # RideShare
 
+## Java 11 · njoftimet brenda aplikacionit
+
+1. Në Neon SQL Editor ekzekuto `aplikacioni/schema-java11.sql` pas migrimeve Java 8. Migrimi krijon tabelën e njoftimeve dhe nuk dërgon push në pajisje.
+2. Për provë përdor dy sesione të ndara: një shofer dhe një udhëtar. Udhëtari kërkon vend; shoferi pranon ose refuzon. Udhëtarit duhet t’i shfaqet njoftimi brenda aplikacionit.
+3. Hape njoftimin: duhet të shkojë te udhëtimi dhe kërkesa përkatëse, pastaj të shënohet e lexuar. Rifresko ose prit poll-in për të parë që gjendja ruhet.
+4. Njoftimi rifreskohet periodikisht dhe kërkon lidhje interneti për sinkronizim; push-i në pajisje është opsional dhe nuk është aktivizuar.
+
+Raporti dhe gjendja e provave: `java-11.md`.
+
 ## Java 10 · të dhënat fiktive për sinkronizim
 
 1. Në Neon SQL Editor ekzekuto `aplikacioni/schema-java10.sql` pas migrimeve Java 8. Skripti shton udhëtimet provë 10 dhe 11 me nga 2 vende dhe mund të ekzekutohet sërish pa krijuar dublikatë. Nëse përdor të njëjtat ID për prova të mëparshme, kthe vendet në 2 dhe pastro/rihap kërkesën përmes ndërfaqes së aplikacionit.
