@@ -12,8 +12,12 @@ export async function GET() {
     if (!session?.user?.id || !profili) return Response.json({ error: "hyr" }, { status: 401 });
     const sql = getSql();
     const rows = await sql`SELECT n.id, n.status, n.krijuar_me, n.lexuar_me,
-        n.kerkesa_id, n.udhetim_id, u.nisja, u.destinacioni
+        n.kerkesa_id, n.udhetim_id, u.nisja, u.destinacioni,
+        CASE WHEN n.status = 'kerkese' THEN udhetari.emri ELSE shoferi.emri END AS nga_emri
       FROM njoftimet n JOIN udhetimet u ON u.id = n.udhetim_id
+      JOIN kerkesat_udhetimit k ON k.id = n.kerkesa_id
+      LEFT JOIN profilet udhetari ON udhetari.github_id = k.udhetar_id
+      LEFT JOIN profilet shoferi ON shoferi.github_id = u.shofer_id
       WHERE n.marres_id = ${profili.id}
       ORDER BY n.krijuar_me DESC LIMIT 50`;
     return Response.json({ njoftimet: rows }, { headers: { "Cache-Control": "no-store" } });

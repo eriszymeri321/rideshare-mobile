@@ -75,8 +75,17 @@ export async function POST(request: Request, { params }: Context) {
       if (ctx.profili.roli !== "shofer") {
         return Response.json({ error: "Ndrysho rolin në shofer nga paneli para se të lidhësh udhëtimin." }, { status: 403 });
       }
-      const rows = await ctx.sql`UPDATE udhetimet SET shofer_id = ${ctx.profili.id}
-        WHERE id = ${id} AND (shofer_id IS NULL OR shofer_id = ${ctx.profili.id}) RETURNING id`;
+      const rows = await ctx.sql`WITH udhetimi_i_lidhur AS (
+          UPDATE udhetimet SET shofer_id = ${ctx.profili.id}
+          WHERE id = ${id} AND (shofer_id IS NULL OR shofer_id = ${ctx.profili.id}) RETURNING id
+        ), njoftimet_e_krijuara AS (
+          INSERT INTO njoftimet (marres_id, kerkesa_id, udhetim_id, status)
+          SELECT ${ctx.profili.id}, k.id, k.udhetim_id, 'kerkese'
+          FROM kerkesat_udhetimit k JOIN udhetimi_i_lidhur u ON u.id = k.udhetim_id
+          WHERE k.status = 'ne_pritje'
+          ON CONFLICT (kerkesa_id, status) DO NOTHING
+          RETURNING id
+        ) SELECT id FROM udhetimi_i_lidhur`;
       if (!rows.length) return Response.json({ error: "Ky udhëtim është lidhur me një shofer tjetër." }, { status: 409 });
       return Response.json({ ok: true });
     }
@@ -85,11 +94,22 @@ export async function POST(request: Request, { params }: Context) {
       if (ctx.profili.roli !== "udhetar" || ctx.udhetimi.shofer_id === ctx.profili.id || Number(ctx.udhetimi.vende) < 1) {
         return Response.json({ error: "Ky udhëtim nuk mund të kërkohet nga ky profil." }, { status: 403 });
       }
-      const rows = await ctx.sql`INSERT INTO kerkesat_udhetimit (udhetim_id, udhetar_id)
-        SELECT ${id}, ${ctx.profili.id} FROM udhetimet WHERE id = ${id} AND vende > 0
-        ON CONFLICT (udhetim_id, udhetar_id)
-        DO UPDATE SET status = 'ne_pritje', ndryshuar_me = now()
-        WHERE kerkesat_udhetimit.status = 'refuzuar' RETURNING id`;
+      const rows = await ctx.sql`WITH kerkesa_e_re AS (
+          INSERT INTO kerkesat_udhetimit (udhetim_id, udhetar_id)
+          SELECT ${id}, ${ctx.profili.id} FROM udhetimet WHERE id = ${id} AND vende > 0
+          ON CONFLICT (udhetim_id, udhetar_id)
+          DO UPDATE SET status = 'ne_pritje', ndryshuar_me = now()
+          WHERE kerkesat_udhetimit.status = 'refuzuar'
+          RETURNING id, udhetar_id, udhetim_id
+        ), njoftimi AS (
+          INSERT INTO njoftimet (marres_id, kerkesa_id, udhetim_id, status)
+          SELECT u.shofer_id, k.id, k.udhetim_id, 'kerkese'
+          FROM kerkesa_e_re k JOIN udhetimet u ON u.id = k.udhetim_id
+          WHERE u.shofer_id IS NOT NULL
+          ON CONFLICT (kerkesa_id, status) DO UPDATE
+            SET marres_id = EXCLUDED.marres_id, krijuar_me = now(), lexuar_me = NULL
+          RETURNING id
+        ) SELECT id FROM kerkesa_e_re`;
       if (!rows.length) {
         const existing = await ctx.sql`SELECT status FROM kerkesat_udhetimit
           WHERE udhetim_id = ${id} AND udhetar_id = ${ctx.profili.id}`;

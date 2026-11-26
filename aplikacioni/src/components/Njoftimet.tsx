@@ -4,9 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 type Njoftim = {
-  id: number; status: "pranuar" | "refuzuar"; krijuar_me: string;
+  id: number; status: "kerkese" | "pranuar" | "refuzuar"; krijuar_me: string;
   lexuar_me: string | null; kerkesa_id: number; udhetim_id: string;
-  nisja: string; destinacioni: string;
+  nisja: string; destinacioni: string; nga_emri: string | null;
 };
 
 export default function Njoftimet() {
@@ -66,14 +66,18 @@ export default function Njoftimet() {
       <h2>Njoftimet <span className="notification-count" aria-label={`${tePalexuara} të palexuara`}>{tePalexuara}</span></h2>
       {gabimi && <p role="alert">{gabimi}</p>}
       {njoftimet.map((n) => <article className={`notification ${n.lexuar_me ? "is-read" : "is-unread"}`} key={n.id}>
-        <p><strong>Kërkesa {n.status === "pranuar" ? "u pranua" : "u refuzua"}</strong> për udhëtimin {n.nisja} – {n.destinacioni}.</p>
+        <p><strong>{n.status === "kerkese"
+          ? `${n.nga_emri ?? "Një udhëtar"} kërkoi një vend.`
+          : `Shoferi ${n.nga_emri ?? "i udhëtimit"} e ${n.status === "pranuar" ? "pranoi" : "refuzoi"} kërkesën.`}</strong> Udhëtimi {n.nisja} – {n.destinacioni}.</p>
         <p>Kërkesa #{n.kerkesa_id}</p>
         <button type="button" onClick={() => void hape(n)}>Hap kërkesën #{n.kerkesa_id}</button>
       </article>)}
     </section>
     {toasts[0] && <aside className="notification-toast" role="status" aria-live="polite">
       <strong>Njoftim i ri</strong>
-      <p>Kërkesa #{toasts[0].kerkesa_id} u {toasts[0].status === "pranuar" ? "pranua" : "refuzua"}.</p>
+      <p>{toasts[0].status === "kerkese"
+        ? `${toasts[0].nga_emri ?? "Një udhëtar"} kërkoi një vend.`
+        : `Shoferi ${toasts[0].nga_emri ?? "i udhëtimit"} e ${toasts[0].status === "pranuar" ? "pranoi" : "refuzoi"} kërkesën #${toasts[0].kerkesa_id}.`}</p>
       <button type="button" onClick={() => void hape(toasts[0])}>Hap kërkesën</button>
       <button type="button" aria-label="Mbyll njoftimin" onClick={() => setToasts((radha) => radha.slice(1))}>Mbyll</button>
     </aside>}
