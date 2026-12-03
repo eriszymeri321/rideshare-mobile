@@ -1,5 +1,6 @@
--- Ekzekutoje në Neon SQL Editor pas schema-java08.sql dhe schema-java11.sql.
--- Pranimi dhe ulja e vendeve kryhen në të njëjtin transaksion PostgreSQL.
+-- Ekzekutoje në Neon SQL Editor pas schema-java08.sql, schema-java11.sql,
+-- dhe schema-vendtakimi.sql.
+-- Pranimi, ulja e vendeve dhe refuzimi automatik ruhen në të njëjtin transaksion.
 
 CREATE OR REPLACE FUNCTION prano_kerkesen_udhetimi(
   p_udhetim_id TEXT,
@@ -23,7 +24,7 @@ BEGIN
   END IF;
 
   UPDATE kerkesat_udhetimit
-  SET status = 'pranuar', ndryshuar_me = clock_timestamp()
+  SET status = 'pranuar', arsye_refuzimi = NULL, ndryshuar_me = clock_timestamp()
   WHERE id = p_kerkesa_id
     AND udhetim_id = p_udhetim_id
     AND status = 'ne_pritje'
@@ -39,6 +40,22 @@ BEGIN
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Vendi nuk është më i lirë';
+  END IF;
+
+  SELECT vende INTO vende_te_lira FROM udhetimet WHERE id = p_udhetim_id;
+
+  IF vende_te_lira = 0 THEN
+    WITH kerkesat_e_refuzuara AS (
+      UPDATE kerkesat_udhetimit
+      SET status = 'refuzuar', arsye_refuzimi = 'vend_i_zene', ndryshuar_me = clock_timestamp()
+      WHERE udhetim_id = p_udhetim_id AND status = 'ne_pritje'
+      RETURNING id, udhetar_id, udhetim_id
+    )
+    INSERT INTO njoftimet (marres_id, kerkesa_id, udhetim_id, status)
+    SELECT udhetar_id, id, udhetim_id, 'refuzuar'
+    FROM kerkesat_e_refuzuara
+    ON CONFLICT (kerkesa_id, status) DO UPDATE
+      SET marres_id = EXCLUDED.marres_id, krijuar_me = now(), lexuar_me = NULL;
   END IF;
 
   INSERT INTO njoftimet (marres_id, kerkesa_id, udhetim_id, status)

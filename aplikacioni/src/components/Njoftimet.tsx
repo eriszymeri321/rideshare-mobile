@@ -8,6 +8,7 @@ type Njoftim = {
   lexuar_me: string | null; kerkesa_id: number; udhetim_id: string;
   nisja: string; destinacioni: string; nga_emri: string | null;
   vendtakimi_udhetimit: string; vendtakimi_kerkese: string | null;
+  arsye_refuzimi: string | null;
 };
 
 export default function Njoftimet() {
@@ -69,6 +70,8 @@ export default function Njoftimet() {
       {njoftimet.map((n) => <article className={`notification ${n.lexuar_me ? "is-read" : "is-unread"}`} key={n.id}>
         <p><strong>{n.status === "kerkese"
           ? `${n.nga_emri ?? "Një udhëtar"} kërkoi një vend.`
+          : n.arsye_refuzimi === "vend_i_zene"
+            ? "Vendi u zu nga një udhëtar tjetër. Kërkesa u refuzua automatikisht."
           : `Shoferi ${n.nga_emri ?? "i udhëtimit"} e ${n.status === "pranuar" ? "pranoi" : "refuzoi"} kërkesën.`}</strong> Udhëtimi {n.nisja} – {n.destinacioni}.</p>
         <p>Vendtakimi i udhëtimit: {n.vendtakimi_udhetimit}{n.status === "kerkese" && n.vendtakimi_kerkese ? ` · Udhëtari propozon: ${n.vendtakimi_kerkese}` : ""}</p>
         <p>Kërkesa #{n.kerkesa_id}</p>
@@ -79,6 +82,8 @@ export default function Njoftimet() {
       <strong>Njoftim i ri</strong>
       <p>{toasts[0].status === "kerkese"
         ? `${toasts[0].nga_emri ?? "Një udhëtar"} kërkoi një vend dhe propozon takimin te ${toasts[0].vendtakimi_kerkese ?? "vendtakimi i udhëtimit"}.`
+        : toasts[0].arsye_refuzimi === "vend_i_zene"
+          ? "Vendi u zu nga një udhëtar tjetër. Kërkesa jote u refuzua automatikisht."
         : `Shoferi ${toasts[0].nga_emri ?? "i udhëtimit"} e ${toasts[0].status === "pranuar" ? "pranoi" : "refuzoi"} kërkesën #${toasts[0].kerkesa_id}.`}</p>
       <p>Vendtakimi i udhëtimit: {toasts[0].vendtakimi_udhetimit}</p>
       <button type="button" onClick={() => void hape(toasts[0])}>Hap kërkesën</button>

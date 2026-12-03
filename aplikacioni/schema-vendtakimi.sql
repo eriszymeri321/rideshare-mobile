@@ -4,6 +4,9 @@
 ALTER TABLE kerkesat_udhetimit
   ADD COLUMN IF NOT EXISTS vendtakimi TEXT;
 
+ALTER TABLE kerkesat_udhetimit
+  ADD COLUMN IF NOT EXISTS arsye_refuzimi TEXT;
+
 DO $$
 BEGIN
   IF NOT EXISTS (

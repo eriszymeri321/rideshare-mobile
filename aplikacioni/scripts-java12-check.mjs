@@ -6,14 +6,14 @@ import { neon } from "@neondatabase/serverless";
 nextEnv.loadEnvConfig(process.cwd());
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL mungon");
 const sql = neon(process.env.DATABASE_URL);
+const pickupMigration = await readFile(new URL("./schema-vendtakimi.sql", import.meta.url), "utf8");
+const pickupStatements = pickupMigration.match(/ALTER TABLE[\s\S]*?;|DO \$\$[\s\S]*?\$\$;/g);
+if (!pickupStatements || pickupStatements.length !== 3) throw new Error("Nuk u lexua migrimi i vendtakimit");
+for (const statement of pickupStatements) await sql.query(statement);
 const migration = await readFile(new URL("./schema-java12.sql", import.meta.url), "utf8");
 const statements = migration.match(/CREATE OR REPLACE FUNCTION[\s\S]*?\$\$;|DO \$\$[\s\S]*?\$\$;/g);
 if (!statements || statements.length !== 2) throw new Error("Nuk u lexua migrimi Java 12");
 for (const statement of statements) await sql.query(statement);
-const pickupMigration = await readFile(new URL("./schema-vendtakimi.sql", import.meta.url), "utf8");
-const pickupStatements = pickupMigration.match(/ALTER TABLE[\s\S]*?;|DO \$\$[\s\S]*?\$\$;/g);
-if (!pickupStatements || pickupStatements.length !== 2) throw new Error("Nuk u lexua migrimi i vendtakimit");
-for (const statement of pickupStatements) await sql.query(statement);
 
 const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 const driver = `java12-test-driver-${suffix}`;
@@ -42,7 +42,7 @@ try {
   const [refused] = await sql`INSERT INTO kerkesat_udhetimit (udhetim_id, udhetar_id, vendtakimi)
     VALUES (${tripRefuse}, ${travelerA}, 'Stacioni i autobusëve') RETURNING id`;
   const refuseResult = await sql.transaction([
-    sql`UPDATE kerkesat_udhetimit SET status='refuzuar', ndryshuar_me=clock_timestamp()
+    sql`UPDATE kerkesat_udhetimit SET status='refuzuar', arsye_refuzimi='shoferi', ndryshuar_me=clock_timestamp()
       WHERE id=${refused.id} AND udhetim_id=${tripRefuse} AND status='ne_pritje' RETURNING id`,
     sql`INSERT INTO njoftimet (marres_id,kerkesa_id,udhetim_id,status)
       SELECT k.udhetar_id,k.id,k.udhetim_id,k.status FROM kerkesat_udhetimit k
@@ -55,8 +55,12 @@ try {
     (${tripRace}, ${travelerA}, 'Hyrja A'), (${tripRace}, ${travelerB}, 'Hyrja B') RETURNING id, udhetar_id`;
   const raceResults = await Promise.all(requests.map((request) =>
     sql`SELECT prano_kerkesen_udhetimi(${tripRace}, ${request.id}, ${driver}) AS ok`));
-  const raceState = await sql`SELECT u.vende, count(*) FILTER (WHERE k.status='pranuar') AS accepted
+  const raceState = await sql`SELECT u.vende, count(*) FILTER (WHERE k.status='pranuar') AS accepted,
+      count(*) FILTER (WHERE k.status='refuzuar') AS refused,
+      min(k.arsye_refuzimi) FILTER (WHERE k.status='refuzuar') AS refusal_reason
     FROM udhetimet u JOIN kerkesat_udhetimit k ON k.udhetim_id=u.id WHERE u.id=${tripRace} GROUP BY u.vende`;
+  const raceNotifications = await sql`SELECT status, count(*) AS total FROM njoftimet
+    WHERE udhetim_id=${tripRace} GROUP BY status`;
 
   assert.equal(firstAccept[0].ok, true, "Pranimi i parë duhet të ketë sukses");
   assert.equal(duplicateAccept[0].ok, false, "Përsëritja nuk duhet të ketë sukses");
@@ -69,12 +73,16 @@ try {
   assert.equal(raceResults.filter((result) => result[0].ok).length, 1, "Për vendin e fundit duhet vetëm një fitues");
   assert.equal(Number(raceState[0].vende), 0, "Pas garës duhet të mbeten zero vende");
   assert.equal(Number(raceState[0].accepted), 1, "Vetëm një kërkesë duhet pranuar");
+  assert.equal(Number(raceState[0].refused), 1, "Kërkesa tjetër duhet refuzuar automatikisht");
+  assert.equal(raceState[0].refusal_reason, "vend_i_zene");
+  assert.equal(Number(raceNotifications.find((row) => row.status === "refuzuar")?.total), 1,
+    "Udhëtari tjetër duhet të marrë njoftim për vendin e zënë");
 
   console.log(JSON.stringify({
     migration: "applied",
     accept: { first: firstAccept[0].ok, repeat: duplicateAccept[0].ok, state: acceptState[0] },
     refuse: { updated: refuseResult[0].length === 1, state: refuseState[0] },
-    lastSeatRace: { responses: raceResults.map((result) => result[0].ok), state: raceState[0] },
+    lastSeatRace: { responses: raceResults.map((result) => result[0].ok), state: raceState[0], notifications: raceNotifications },
   }, null, 2));
 } finally {
   if (fixtureCreated) {

@@ -7,7 +7,7 @@
 
 ## Java 12 · pranim i sigurt dhe kapaciteti atomik
 
-1. Në Neon SQL Editor ekzekuto `aplikacioni/schema-java12.sql` pasi të jenë aplikuar `schema-java08.sql` dhe `schema-java11.sql`. Funksioni verifikon shoferin pronar, kyç udhëtimin dhe ruan pranimin, uljen e vendit dhe njoftimin në një transaksion.
+1. Në Neon SQL Editor ekzekuto `aplikacioni/schema-vendtakimi.sql` dhe pastaj `aplikacioni/schema-java12.sql`, pas `schema-java08.sql` dhe `schema-java11.sql`. Kur pranohet vendi i fundit, kërkesat e tjera në pritje refuzohen automatikisht dhe udhëtarët njoftohen.
 2. Provat automatike të databazës mund të nisen nga `aplikacioni/` me `node scripts-java12-check.mjs`. Skripti aplikon migrimin, provon pranimin/refuzimin/garën me ID fiktive dhe i pastron.
 3. Provo edhe HTTP-në me dy sesione të ndara. Raporto vetëm përgjigjet dhe gjendjen që i ke vëzhguar realisht te `java-12.md`.
 4. Mos publiko `.env.local`, cookies, token-e ose të dhëna personale.

@@ -14,6 +14,7 @@ export async function GET() {
     const rows = await sql`SELECT n.id, n.status, n.krijuar_me, n.lexuar_me,
         n.kerkesa_id, n.udhetim_id, u.nisja, u.destinacioni,
         u.vendtakimi AS vendtakimi_udhetimit, k.vendtakimi AS vendtakimi_kerkese,
+        k.arsye_refuzimi,
         CASE WHEN n.status = 'kerkese' THEN udhetari.emri ELSE shoferi.emri END AS nga_emri
       FROM njoftimet n JOIN udhetimet u ON u.id = n.udhetim_id
       JOIN kerkesat_udhetimit k ON k.id = n.kerkesa_id

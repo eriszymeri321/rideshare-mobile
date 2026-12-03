@@ -14,13 +14,13 @@ async function konteksti(id: string) {
   const sql = getSql();
   const udhetimet = await sql`SELECT id, shofer_id, vende, vendtakimi FROM udhetimet WHERE id = ${id}`;
   if (!udhetimet[0]) return { error: "mungon" as const };
-  const kerkesat = await sql`SELECT id, status, vendtakimi FROM kerkesat_udhetimit
+  const kerkesat = await sql`SELECT id, status, vendtakimi, arsye_refuzimi FROM kerkesat_udhetimit
     WHERE udhetim_id = ${id} AND udhetar_id = ${profili.id}`;
   return {
     sql,
     profili,
     udhetimi: udhetimet[0] as { id: string; shofer_id: string | null; vende: number; vendtakimi: string },
-    kerkesa: kerkesat[0] as { id: number; status: string; vendtakimi: string | null } | undefined,
+    kerkesa: kerkesat[0] as { id: number; status: string; vendtakimi: string | null; arsye_refuzimi: string | null } | undefined,
   };
 }
 
@@ -32,7 +32,7 @@ export async function GET(_request: Request, { params }: Context) {
     const eshteShofer = ctx.udhetimi.shofer_id === ctx.profili.id;
     const mundTaShohe = eshteShofer || ctx.kerkesa?.status === "pranuar";
     const kerkesatPerShoferin = eshteShofer
-      ? await ctx.sql`SELECT k.id, k.status, k.vendtakimi, k.udhetar_id = ${ctx.profili.id} AS eshteKerkesaIme, p.emri FROM kerkesat_udhetimit k
+      ? await ctx.sql`SELECT k.id, k.status, k.vendtakimi, k.arsye_refuzimi, k.udhetar_id = ${ctx.profili.id} AS eshteKerkesaIme, p.emri FROM kerkesat_udhetimit k
         JOIN profilet p ON p.github_id = k.udhetar_id
         WHERE k.udhetim_id = ${id} ORDER BY k.krijuar_me`
       : [];
@@ -54,6 +54,7 @@ export async function GET(_request: Request, { params }: Context) {
       kerkesaId: ctx.kerkesa?.id ?? null,
       statusKerkese: ctx.kerkesa?.status ?? null,
       vendtakimiKerkese: ctx.kerkesa?.vendtakimi ?? null,
+      arsyeRefuzimi: ctx.kerkesa?.arsye_refuzimi ?? null,
       kerkesatPerShoferin,
       pozicionet,
       eNdaj,
@@ -112,7 +113,8 @@ export async function POST(request: Request, { params }: Context) {
           INSERT INTO kerkesat_udhetimit (udhetim_id, udhetar_id, vendtakimi)
           SELECT ${id}, ${ctx.profili.id}, ${vendtakimiKerkese} FROM udhetimet WHERE id = ${id} AND vende > 0
           ON CONFLICT (udhetim_id, udhetar_id)
-          DO UPDATE SET status = 'ne_pritje', vendtakimi = EXCLUDED.vendtakimi, ndryshuar_me = now()
+          DO UPDATE SET status = 'ne_pritje', vendtakimi = EXCLUDED.vendtakimi,
+            arsye_refuzimi = NULL, ndryshuar_me = now()
           WHERE kerkesat_udhetimit.status = 'refuzuar'
           RETURNING id, udhetar_id, udhetim_id
         ), njoftimi AS (
@@ -153,7 +155,8 @@ export async function POST(request: Request, { params }: Context) {
         }
       } else {
         const [changed] = await ctx.sql.transaction([
-          ctx.sql`UPDATE kerkesat_udhetimit SET status = 'refuzuar', ndryshuar_me = clock_timestamp()
+          ctx.sql`UPDATE kerkesat_udhetimit SET status = 'refuzuar', arsye_refuzimi = 'shoferi',
+            ndryshuar_me = clock_timestamp()
             WHERE id = ${kerkesaId} AND udhetim_id = ${id} AND status = 'ne_pritje'
             RETURNING id`,
           ctx.sql`INSERT INTO njoftimet (marres_id, kerkesa_id, udhetim_id, status)

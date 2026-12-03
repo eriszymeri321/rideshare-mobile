@@ -19,7 +19,8 @@ type TeDhena = {
   kerkesaId: number | string | null;
   statusKerkese: string | null;
   vendtakimiKerkese: string | null;
-  kerkesatPerShoferin: { id: number | string; emri: string; vendtakimi: string | null; status: "ne_pritje" | "pranuar" | "refuzuar"; eshteKerkesaIme: boolean }[];
+  arsyeRefuzimi: string | null;
+  kerkesatPerShoferin: { id: number | string; emri: string; vendtakimi: string | null; arsye_refuzimi: string | null; status: "ne_pritje" | "pranuar" | "refuzuar"; eshteKerkesaIme: boolean }[];
   pozicionet: Pozicioni[];
   eNdaj: boolean;
   mundTaNdaje: boolean;
@@ -66,7 +67,9 @@ export function NdjekjaVendndodhjes({ udhetimId }: { udhetimId: string }) {
             if (teReja.statusKerkese === "pranuar" && (uRikthye || statusiNdryshoi)) {
               setMesazhi("Vendi yt u sigurua! Shoferi e pranoi kërkesën.");
             } else if (teReja.statusKerkese === "refuzuar" && (uRikthye || statusiNdryshoi)) {
-              setMesazhi("U refuzua. Shoferi nuk mundi ta konfirmojë kërkesën.");
+              setMesazhi(teReja.arsyeRefuzimi === "vend_i_zene"
+                ? "Vendi u zu nga një udhëtar tjetër. Kërkesa jote u refuzua automatikisht."
+                : "U refuzua. Shoferi nuk mundi ta konfirmojë kërkesën.");
             } else if (uRikthye) {
               setMesazhi(teReja.statusKerkese === "ne_pritje"
                 ? "Lidhja u rikthye. Kërkesa jote është ende në pritje të shoferit."
@@ -247,6 +250,7 @@ export function NdjekjaVendndodhjes({ udhetimId }: { udhetimId: string }) {
   const udhetaret = teDhena.pozicionet.filter((p) => p.roli === "udhetar");
   const etiketaStatusit = teDhena.statusKerkese === "ne_pritje" ? "Në pritje"
     : teDhena.statusKerkese === "pranuar" ? "U pranua"
+      : teDhena.arsyeRefuzimi === "vend_i_zene" ? "Vendi u zu"
       : teDhena.statusKerkese === "refuzuar" ? "U refuzua" : "Pa kërkesë";
 
   return (
@@ -285,6 +289,7 @@ export function NdjekjaVendndodhjes({ udhetimId }: { udhetimId: string }) {
         <strong className={`request-status request-status-${teDhena.statusKerkese}`}>{etiketaStatusit}</strong>
         {offline && <small>Statusi i fundit i njohur · nuk është konfirmuar që është ende i përditësuar.</small>}
         {teDhena.statusKerkese === "pranuar" && !offline && <small>Vendi yt është i siguruar për këtë udhëtim.</small>}
+        {teDhena.arsyeRefuzimi === "vend_i_zene" && <small>Një udhëtar tjetër e mori vendin e fundit; kërkesa u refuzua automatikisht.</small>}
         {teDhena.viewer.roli === "shofer" && <small>Kërkesa ruhet edhe pas ndërrimit të rolit. Lidhe udhëtimin me profilin tënd si shofer që ta trajtosh nga lista e kërkesave.</small>}
       </div>}
       {teDhena.viewer.eshteShofer && teDhena.kerkesatPerShoferin.length > 0 && <div className="request-list">
@@ -292,7 +297,7 @@ export function NdjekjaVendndodhjes({ udhetimId }: { udhetimId: string }) {
         {teDhena.kerkesatPerShoferin.map((k) => <article className="request-entry" id={`kerkesa-${k.id}`} key={k.id}>
           <strong>{k.emri}{k.eshteKerkesaIme ? " (kërkesa jote si udhëtar)" : ""}</strong>
           <span>Vendtakimi i kërkuar: <strong>{k.vendtakimi || "Nuk është dhënë"}</strong></span>
-          <span>{k.status === "ne_pritje" ? "Në pritje" : k.status === "pranuar" ? "U pranua" : "U refuzua"}</span>
+          <span>{k.arsye_refuzimi === "vend_i_zene" ? "Vendi u zu · u refuzua automatikisht" : k.status === "ne_pritje" ? "Në pritje" : k.status === "pranuar" ? "U pranua" : "U refuzua"}</span>
           {k.status === "ne_pritje" && <>
             <button type="button" disabled={offline || veprimNePritje || teDhena.udhetim.vende < 1} title={teDhena.udhetim.vende < 1 ? "Nuk ka më vende të lira." : undefined} onClick={() => void pergjigju(k.id, "prano")}>{teDhena.udhetim.vende < 1 ? "Vendi u zu" : "Prano"}</button>{" "}
             <button type="button" disabled={offline || veprimNePritje} onClick={() => void pergjigju(k.id, "refuzo")}>Refuzo</button>

@@ -27,7 +27,7 @@ Migrimi `schema-java12.sql` u aplikua në Neon. Ekzekutova `aplikacioni/scripts-
 
 - Udhëtim fiktiv me 1 vend dhe dy kërkesa të ndryshme në pritje.
 - Dy thirrje të funksionit të DB u nisën njëkohësisht me `Promise.all`: rezultatet `true` dhe `false`.
-- Gjendja përfundimtare: një kërkesë `pranuar`, 0 vende. Përgjigjet HTTP të dy klientëve nuk u provuan.
+- Gjendja përfundimtare: një kërkesë `pranuar`, tjetra u refuzua automatikisht me arsyen `vend_i_zene`; ruhen 0 vende dhe njoftimi i refuzimit. Përgjigjet HTTP të dy klientëve nuk u provuan.
 
 ## Ku gjendet puna
 
