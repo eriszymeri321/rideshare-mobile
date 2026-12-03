@@ -1,5 +1,12 @@
 # RideShare
 
+## Java 12 · pranim i sigurt dhe kapaciteti atomik
+
+1. Në Neon SQL Editor ekzekuto `aplikacioni/schema-java12.sql` pasi të jenë aplikuar `schema-java08.sql` dhe `schema-java11.sql`. Funksioni verifikon shoferin pronar, kyç udhëtimin dhe ruan pranimin, uljen e vendit dhe njoftimin në një transaksion.
+2. Provat automatike të databazës mund të nisen nga `aplikacioni/` me `node scripts-java12-check.mjs`. Skripti aplikon migrimin, provon pranimin/refuzimin/garën me ID fiktive dhe i pastron.
+3. Provo edhe HTTP-në me dy sesione të ndara. Raporto vetëm përgjigjet dhe gjendjen që i ke vëzhguar realisht te `java-12.md`.
+4. Mos publiko `.env.local`, cookies, token-e ose të dhëna personale.
+
 ## Java 11 · njoftimet brenda aplikacionit
 
 1. Në Neon SQL Editor ekzekuto (ose ekzekuto sërish) `aplikacioni/schema-java11.sql` pas migrimeve Java 8. Migrimi mbështet njoftimet e kërkesës së re dhe përgjigjes së shoferit; nuk dërgon push në pajisje.

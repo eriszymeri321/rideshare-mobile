@@ -69,7 +69,16 @@ export async function POST(request: Request, { params }: Context) {
     const { id } = await params;
     const ctx = await konteksti(id);
     if ("error" in ctx) return Response.json({ error: ctx.error }, { status: ctx.error === "hyr" ? 401 : 404 });
-    const body = await request.json() as Record<string, unknown>;
+    let body: Record<string, unknown>;
+    try {
+      const parsed: unknown = await request.json();
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return Response.json({ error: "Trupi i kërkesës nuk është i vlefshëm." }, { status: 400 });
+      }
+      body = parsed as Record<string, unknown>;
+    } catch {
+      return Response.json({ error: "Trupi i kërkesës nuk është JSON i vlefshëm." }, { status: 400 });
+    }
 
     if (body.veprim === "merr") {
       if (ctx.profili.roli !== "shofer") {
@@ -119,41 +128,28 @@ export async function POST(request: Request, { params }: Context) {
     }
 
     if (body.veprim === "pergjigju") {
+      const kerkesaId = body.kerkesaId;
+      if (typeof kerkesaId !== "number" || !Number.isSafeInteger(kerkesaId) || kerkesaId < 1) {
+        return Response.json({ error: "ID-ja e kërkesës duhet të jetë numër i plotë pozitiv." }, { status: 400 });
+      }
       if (ctx.udhetimi.shofer_id !== ctx.profili.id || !["prano", "refuzo"].includes(String(body.vendimi))) {
         return Response.json({ error: "Vetëm shoferi i udhëtimit mund t’i përgjigjet kërkesës." }, { status: 403 });
       }
       let rows;
       if (body.vendimi === "prano") {
-        // Lock the trip first so concurrent accepts cannot consume its last seat twice.
-        const [, changed] = await ctx.sql.transaction([
-          ctx.sql`SELECT id FROM udhetimet WHERE id = ${id} FOR UPDATE`,
-          ctx.sql`UPDATE kerkesat_udhetimit SET status = 'pranuar', ndryshuar_me = clock_timestamp()
-            WHERE id = ${Number(body.kerkesaId)} AND udhetim_id = ${id} AND status = 'ne_pritje'
-              AND EXISTS (SELECT 1 FROM udhetimet WHERE id = ${id} AND vende > 0)
-            RETURNING id`,
-          ctx.sql`UPDATE udhetimet SET vende = vende - 1
-            WHERE id = ${id} AND EXISTS (
-              SELECT 1 FROM kerkesat_udhetimit WHERE id = ${Number(body.kerkesaId)}
-                AND udhetim_id = ${id} AND status = 'pranuar'
-                AND ndryshuar_me > transaction_timestamp()
-            )`,
-          ctx.sql`INSERT INTO njoftimet (marres_id, kerkesa_id, udhetim_id, status)
-            SELECT k.udhetar_id, k.id, k.udhetim_id, k.status
-            FROM kerkesat_udhetimit k
-            WHERE k.id = ${Number(body.kerkesaId)} AND k.udhetim_id = ${id}
-              AND k.status = 'pranuar' AND k.ndryshuar_me > transaction_timestamp()
-            ON CONFLICT (kerkesa_id, status) DO NOTHING`,
-        ]);
-        rows = changed;
+        rows = await ctx.sql`SELECT prano_kerkesen_udhetimi(${id}, ${kerkesaId}, ${ctx.profili.id}) AS u_pranua`;
+        if (!rows[0]?.u_pranua) {
+          return Response.json({ error: "Kërkesa nuk është në pritje ose nuk ka vende të lira." }, { status: 409 });
+        }
       } else {
-        const [, changed] = await ctx.sql.transaction([
+        const [changed] = await ctx.sql.transaction([
           ctx.sql`UPDATE kerkesat_udhetimit SET status = 'refuzuar', ndryshuar_me = clock_timestamp()
-            WHERE id = ${Number(body.kerkesaId)} AND udhetim_id = ${id} AND status = 'ne_pritje'
+            WHERE id = ${kerkesaId} AND udhetim_id = ${id} AND status = 'ne_pritje'
             RETURNING id`,
           ctx.sql`INSERT INTO njoftimet (marres_id, kerkesa_id, udhetim_id, status)
             SELECT k.udhetar_id, k.id, k.udhetim_id, k.status
             FROM kerkesat_udhetimit k
-            WHERE k.id = ${Number(body.kerkesaId)} AND k.udhetim_id = ${id}
+            WHERE k.id = ${kerkesaId} AND k.udhetim_id = ${id}
               AND k.status = 'refuzuar' AND k.ndryshuar_me > transaction_timestamp()
             ON CONFLICT (kerkesa_id, status) DO NOTHING`,
         ]);
