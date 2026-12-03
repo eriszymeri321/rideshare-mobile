@@ -10,6 +10,10 @@ const migration = await readFile(new URL("./schema-java12.sql", import.meta.url)
 const statements = migration.match(/CREATE OR REPLACE FUNCTION[\s\S]*?\$\$;|DO \$\$[\s\S]*?\$\$;/g);
 if (!statements || statements.length !== 2) throw new Error("Nuk u lexua migrimi Java 12");
 for (const statement of statements) await sql.query(statement);
+const pickupMigration = await readFile(new URL("./schema-vendtakimi.sql", import.meta.url), "utf8");
+const pickupStatements = pickupMigration.match(/ALTER TABLE[\s\S]*?;|DO \$\$[\s\S]*?\$\$;/g);
+if (!pickupStatements || pickupStatements.length !== 2) throw new Error("Nuk u lexua migrimi i vendtakimit");
+for (const statement of pickupStatements) await sql.query(statement);
 
 const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 const driver = `java12-test-driver-${suffix}`;
@@ -29,14 +33,14 @@ try {
     (${tripAccept}, 'Java 12', 'Test', '08:00', 'Fiktive', 2, ${driver}),
     (${tripRefuse}, 'Java 12', 'Test', '08:00', 'Fiktive', 2, ${driver}),
     (${tripRace}, 'Java 12', 'Test', '08:00', 'Fiktive', 1, ${driver})`;
-  const [accepted] = await sql`INSERT INTO kerkesat_udhetimit (udhetim_id, udhetar_id)
-    VALUES (${tripAccept}, ${travelerA}) RETURNING id`;
+  const [accepted] = await sql`INSERT INTO kerkesat_udhetimit (udhetim_id, udhetar_id, vendtakimi)
+    VALUES (${tripAccept}, ${travelerA}, 'Hyrja kryesore e AAB-së') RETURNING id`;
   const firstAccept = await sql`SELECT prano_kerkesen_udhetimi(${tripAccept}, ${accepted.id}, ${driver}) AS ok`;
   const duplicateAccept = await sql`SELECT prano_kerkesen_udhetimi(${tripAccept}, ${accepted.id}, ${driver}) AS ok`;
-  const acceptState = await sql`SELECT u.vende, k.status FROM udhetimet u JOIN kerkesat_udhetimit k ON k.udhetim_id=u.id WHERE u.id=${tripAccept}`;
+  const acceptState = await sql`SELECT u.vende, k.status, k.vendtakimi FROM udhetimet u JOIN kerkesat_udhetimit k ON k.udhetim_id=u.id WHERE u.id=${tripAccept}`;
 
-  const [refused] = await sql`INSERT INTO kerkesat_udhetimit (udhetim_id, udhetar_id)
-    VALUES (${tripRefuse}, ${travelerA}) RETURNING id`;
+  const [refused] = await sql`INSERT INTO kerkesat_udhetimit (udhetim_id, udhetar_id, vendtakimi)
+    VALUES (${tripRefuse}, ${travelerA}, 'Stacioni i autobusëve') RETURNING id`;
   const refuseResult = await sql.transaction([
     sql`UPDATE kerkesat_udhetimit SET status='refuzuar', ndryshuar_me=clock_timestamp()
       WHERE id=${refused.id} AND udhetim_id=${tripRefuse} AND status='ne_pritje' RETURNING id`,
@@ -47,8 +51,8 @@ try {
   ]);
   const refuseState = await sql`SELECT u.vende, k.status FROM udhetimet u JOIN kerkesat_udhetimit k ON k.udhetim_id=u.id WHERE u.id=${tripRefuse}`;
 
-  const requests = await sql`INSERT INTO kerkesat_udhetimit (udhetim_id, udhetar_id) VALUES
-    (${tripRace}, ${travelerA}), (${tripRace}, ${travelerB}) RETURNING id, udhetar_id`;
+  const requests = await sql`INSERT INTO kerkesat_udhetimit (udhetim_id, udhetar_id, vendtakimi) VALUES
+    (${tripRace}, ${travelerA}, 'Hyrja A'), (${tripRace}, ${travelerB}, 'Hyrja B') RETURNING id, udhetar_id`;
   const raceResults = await Promise.all(requests.map((request) =>
     sql`SELECT prano_kerkesen_udhetimi(${tripRace}, ${request.id}, ${driver}) AS ok`));
   const raceState = await sql`SELECT u.vende, count(*) FILTER (WHERE k.status='pranuar') AS accepted
@@ -58,6 +62,7 @@ try {
   assert.equal(duplicateAccept[0].ok, false, "Përsëritja nuk duhet të ketë sukses");
   assert.equal(Number(acceptState[0].vende), 1, "Pranimi duhet të ulë vetëm një vend");
   assert.equal(acceptState[0].status, "pranuar");
+  assert.equal(acceptState[0].vendtakimi, "Hyrja kryesore e AAB-së", "Vendtakimi i udhëtarit duhet ruajtur");
   assert.equal(refuseResult[0].length, 1, "Kërkesa në pritje duhet refuzuar");
   assert.equal(Number(refuseState[0].vende), 2, "Refuzimi nuk duhet të ulë vendet");
   assert.equal(refuseState[0].status, "refuzuar");

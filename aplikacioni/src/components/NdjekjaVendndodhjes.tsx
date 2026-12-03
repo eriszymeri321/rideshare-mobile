@@ -14,11 +14,12 @@ type Pozicioni = {
 };
 type TeDhena = {
   viewer: { emri: string; roli: "shofer" | "udhetar"; eshteShofer: boolean };
-  udhetim: { vende: number };
+  udhetim: { vende: number; vendtakimi: string };
   kaShoferTjeter: boolean;
   kerkesaId: number | string | null;
   statusKerkese: string | null;
-  kerkesatPerShoferin: { id: number | string; emri: string; status: "ne_pritje" | "pranuar" | "refuzuar"; eshteKerkesaIme: boolean }[];
+  vendtakimiKerkese: string | null;
+  kerkesatPerShoferin: { id: number | string; emri: string; vendtakimi: string | null; status: "ne_pritje" | "pranuar" | "refuzuar"; eshteKerkesaIme: boolean }[];
   pozicionet: Pozicioni[];
   eNdaj: boolean;
   mundTaNdaje: boolean;
@@ -29,6 +30,7 @@ export function NdjekjaVendndodhjes({ udhetimId }: { udhetimId: string }) {
   const [dukeNgarkuar, setDukeNgarkuar] = useState(true);
   const [poNdaj, setPoNdaj] = useState(false);
   const [mesazhi, setMesazhi] = useState("");
+  const [vendtakimiKerkese, setVendtakimiKerkese] = useState("");
   const [eNdaj, setENdaj] = useState(false);
   const [offline, setOffline] = useState(false);
   const [veprimNePritje, setVeprimNePritje] = useState(false);
@@ -192,10 +194,15 @@ export function NdjekjaVendndodhjes({ udhetimId }: { udhetimId: string }) {
 
   async function kerkoVend() {
     if (veprimNePritje || offline) return;
+    const vendtakimi = vendtakimiKerkese.trim();
+    if (vendtakimi.length < 2) {
+      setMesazhi("Shkruaj vendin ku dëshiron të takohesh me shoferin.");
+      return;
+    }
     setVeprimNePritje(true);
     try {
-      await dergo({ veprim: "kerko" });
-      setMesazhi("Kërkesa iu dërgua shoferit. Vendndodhja ndahet vetëm nëse ai e pranon.");
+      await dergo({ veprim: "kerko", vendtakimi });
+      setMesazhi("Kërkesa iu dërgua shoferit me vendtakimin tënd.");
       await lexo();
     } catch (error) { setMesazhi(error instanceof Error ? error.message : "Kërkesa dështoi."); }
     finally { setVeprimNePritje(false); }
@@ -246,6 +253,7 @@ export function NdjekjaVendndodhjes({ udhetimId }: { udhetimId: string }) {
     <section aria-labelledby="ndjekja-titull" data-testid="live-location">
       <h2 id="ndjekja-titull">Vendndodhja live e udhëtimit</h2>
       <p>Vende të lira: <strong>{teDhena.udhetim.vende}</strong></p>
+      <p>Vendtakimi i shoferit: <strong>{teDhena.udhetim.vendtakimi}</strong></p>
       <p>Kërkesa dhe koordinatat janë private për shoferin dhe udhëtarët e pranuar. Ndarja fiket nga secili person kur të dojë.</p>
       {teDhena.viewer.roli === "shofer" && !teDhena.viewer.eshteShofer && (
         teDhena.kaShoferTjeter
@@ -254,10 +262,24 @@ export function NdjekjaVendndodhjes({ udhetimId }: { udhetimId: string }) {
       )}
       {teDhena.viewer.roli === "udhetar" && teDhena.viewer.eshteShofer && <p>Ky udhëtim është i lidhur me profilin tënd si shofer.</p>}
       {!teDhena.viewer.eshteShofer && teDhena.viewer.roli === "udhetar" && !teDhena.statusKerkese && (
-        <button className="action" onClick={kerkoVend} disabled={teDhena.udhetim.vende < 1 || offline || veprimNePritje}>
-          {veprimNePritje ? "Po dërgohet…" : teDhena.udhetim.vende < 1 ? "Nuk ka vende të lira" : "Kërko vend dhe qasje te vendndodhja"}
-        </button>
+        <div className="request-pickup">
+          <label htmlFor={`vendtakimi-kerkese-${udhetimId}`}>Vendtakimi që kërkon ti</label>
+          <input
+            id={`vendtakimi-kerkese-${udhetimId}`}
+            type="text"
+            value={vendtakimiKerkese}
+            onChange={(event) => setVendtakimiKerkese(event.target.value)}
+            maxLength={160}
+            placeholder="p.sh. Te hyrja kryesore e AAB-së"
+            disabled={teDhena.udhetim.vende < 1 || offline || veprimNePritje}
+          />
+          <button className="action" onClick={kerkoVend} disabled={teDhena.udhetim.vende < 1 || offline || veprimNePritje}>
+            {veprimNePritje ? "Po dërgohet…" : teDhena.udhetim.vende < 1 ? "Nuk ka vende të lira" : "Dërgo kërkesën me vendtakim"}
+          </button>
+        </div>
       )}
+      {teDhena.viewer.roli === "udhetar" && teDhena.statusKerkese && teDhena.vendtakimiKerkese
+        && <p>Vendtakimi që dërgove: <strong>{teDhena.vendtakimiKerkese}</strong></p>}
       {teDhena.statusKerkese && <div className="request-status-card" id={teDhena.kerkesaId ? `kerkesa-${teDhena.kerkesaId}` : undefined} role="status">
         <span>{teDhena.viewer.roli === "shofer" ? "Kërkesa jote e dërguar si udhëtar" : "Kërkesa ime"}</span>
         <strong className={`request-status request-status-${teDhena.statusKerkese}`}>{etiketaStatusit}</strong>
@@ -269,6 +291,7 @@ export function NdjekjaVendndodhjes({ udhetimId }: { udhetimId: string }) {
         <h3>Kërkesat për udhëtim</h3>
         {teDhena.kerkesatPerShoferin.map((k) => <article className="request-entry" id={`kerkesa-${k.id}`} key={k.id}>
           <strong>{k.emri}{k.eshteKerkesaIme ? " (kërkesa jote si udhëtar)" : ""}</strong>
+          <span>Vendtakimi i kërkuar: <strong>{k.vendtakimi || "Nuk është dhënë"}</strong></span>
           <span>{k.status === "ne_pritje" ? "Në pritje" : k.status === "pranuar" ? "U pranua" : "U refuzua"}</span>
           {k.status === "ne_pritje" && <>
             <button type="button" disabled={offline || veprimNePritje || teDhena.udhetim.vende < 1} title={teDhena.udhetim.vende < 1 ? "Nuk ka më vende të lira." : undefined} onClick={() => void pergjigju(k.id, "prano")}>{teDhena.udhetim.vende < 1 ? "Vendi u zu" : "Prano"}</button>{" "}

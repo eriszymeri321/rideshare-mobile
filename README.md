@@ -1,5 +1,10 @@
 # RideShare
 
+## Vendtakimi i kërkesës
+
+1. Pas `schema-java08.sql`, ekzekuto `aplikacioni/schema-vendtakimi.sql` në Neon. Migrimi shton vendtakimin te kërkesa e udhëtarit dhe mund të ekzekutohet sërish.
+2. Udhëtari shënon vendin e preferuar te faqja e udhëtimit. Shoferi e sheh atë te njoftimi dhe lista e kërkesave; vendtakimi i publikuar i udhëtimit shfaqet gjithashtu në listë dhe te detajet.
+
 ## Java 12 · pranim i sigurt dhe kapaciteti atomik
 
 1. Në Neon SQL Editor ekzekuto `aplikacioni/schema-java12.sql` pasi të jenë aplikuar `schema-java08.sql` dhe `schema-java11.sql`. Funksioni verifikon shoferin pronar, kyç udhëtimin dhe ruan pranimin, uljen e vendit dhe njoftimin në një transaksion.

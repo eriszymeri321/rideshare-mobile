@@ -235,6 +235,15 @@ section {
   color: #e4eaf4;
   cursor: default;
 }
+.request-pickup {
+  display: grid;
+  gap: 8px;
+  max-width: 480px;
+  margin: 14px 0;
+}
+.request-pickup label {
+  font-weight: 700;
+}
 form {
   display: grid;
   gap: 10px;

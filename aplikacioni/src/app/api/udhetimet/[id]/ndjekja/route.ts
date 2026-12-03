@@ -12,15 +12,15 @@ async function konteksti(id: string) {
   const profili = await profiliIm();
   if (!session?.user?.id || !profili) return { error: "hyr" as const };
   const sql = getSql();
-  const udhetimet = await sql`SELECT id, shofer_id, vende FROM udhetimet WHERE id = ${id}`;
+  const udhetimet = await sql`SELECT id, shofer_id, vende, vendtakimi FROM udhetimet WHERE id = ${id}`;
   if (!udhetimet[0]) return { error: "mungon" as const };
-  const kerkesat = await sql`SELECT id, status FROM kerkesat_udhetimit
+  const kerkesat = await sql`SELECT id, status, vendtakimi FROM kerkesat_udhetimit
     WHERE udhetim_id = ${id} AND udhetar_id = ${profili.id}`;
   return {
     sql,
     profili,
-    udhetimi: udhetimet[0] as { id: string; shofer_id: string | null; vende: number },
-    kerkesa: kerkesat[0] as { id: number; status: string } | undefined,
+    udhetimi: udhetimet[0] as { id: string; shofer_id: string | null; vende: number; vendtakimi: string },
+    kerkesa: kerkesat[0] as { id: number; status: string; vendtakimi: string | null } | undefined,
   };
 }
 
@@ -32,7 +32,7 @@ export async function GET(_request: Request, { params }: Context) {
     const eshteShofer = ctx.udhetimi.shofer_id === ctx.profili.id;
     const mundTaShohe = eshteShofer || ctx.kerkesa?.status === "pranuar";
     const kerkesatPerShoferin = eshteShofer
-      ? await ctx.sql`SELECT k.id, k.status, k.udhetar_id = ${ctx.profili.id} AS eshteKerkesaIme, p.emri FROM kerkesat_udhetimit k
+      ? await ctx.sql`SELECT k.id, k.status, k.vendtakimi, k.udhetar_id = ${ctx.profili.id} AS eshteKerkesaIme, p.emri FROM kerkesat_udhetimit k
         JOIN profilet p ON p.github_id = k.udhetar_id
         WHERE k.udhetim_id = ${id} ORDER BY k.krijuar_me`
       : [];
@@ -49,10 +49,11 @@ export async function GET(_request: Request, { params }: Context) {
     const eNdaj = pozicionet.some((p) => p.id === ctx.profili.id);
     return Response.json({
       viewer: { emri: ctx.profili.emri, roli: ctx.profili.roli, eshteShofer },
-      udhetim: { vende: Number(ctx.udhetimi.vende) },
+      udhetim: { vende: Number(ctx.udhetimi.vende), vendtakimi: ctx.udhetimi.vendtakimi },
       kaShoferTjeter: Boolean(ctx.udhetimi.shofer_id && !eshteShofer),
       kerkesaId: ctx.kerkesa?.id ?? null,
       statusKerkese: ctx.kerkesa?.status ?? null,
+      vendtakimiKerkese: ctx.kerkesa?.vendtakimi ?? null,
       kerkesatPerShoferin,
       pozicionet,
       eNdaj,
@@ -100,14 +101,18 @@ export async function POST(request: Request, { params }: Context) {
     }
 
     if (body.veprim === "kerko") {
+      const vendtakimiKerkese = typeof body.vendtakimi === "string" ? body.vendtakimi.trim() : "";
+      if (vendtakimiKerkese.length < 2 || vendtakimiKerkese.length > 160) {
+        return Response.json({ error: "Shkruaj vendtakimin (2–160 karaktere)." }, { status: 400 });
+      }
       if (ctx.profili.roli !== "udhetar" || ctx.udhetimi.shofer_id === ctx.profili.id || Number(ctx.udhetimi.vende) < 1) {
         return Response.json({ error: "Ky udhëtim nuk mund të kërkohet nga ky profil." }, { status: 403 });
       }
       const rows = await ctx.sql`WITH kerkesa_e_re AS (
-          INSERT INTO kerkesat_udhetimit (udhetim_id, udhetar_id)
-          SELECT ${id}, ${ctx.profili.id} FROM udhetimet WHERE id = ${id} AND vende > 0
+          INSERT INTO kerkesat_udhetimit (udhetim_id, udhetar_id, vendtakimi)
+          SELECT ${id}, ${ctx.profili.id}, ${vendtakimiKerkese} FROM udhetimet WHERE id = ${id} AND vende > 0
           ON CONFLICT (udhetim_id, udhetar_id)
-          DO UPDATE SET status = 'ne_pritje', ndryshuar_me = now()
+          DO UPDATE SET status = 'ne_pritje', vendtakimi = EXCLUDED.vendtakimi, ndryshuar_me = now()
           WHERE kerkesat_udhetimit.status = 'refuzuar'
           RETURNING id, udhetar_id, udhetim_id
         ), njoftimi AS (

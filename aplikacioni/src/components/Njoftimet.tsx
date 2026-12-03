@@ -7,6 +7,7 @@ type Njoftim = {
   id: number; status: "kerkese" | "pranuar" | "refuzuar"; krijuar_me: string;
   lexuar_me: string | null; kerkesa_id: number; udhetim_id: string;
   nisja: string; destinacioni: string; nga_emri: string | null;
+  vendtakimi_udhetimit: string; vendtakimi_kerkese: string | null;
 };
 
 export default function Njoftimet() {
@@ -69,6 +70,7 @@ export default function Njoftimet() {
         <p><strong>{n.status === "kerkese"
           ? `${n.nga_emri ?? "Një udhëtar"} kërkoi një vend.`
           : `Shoferi ${n.nga_emri ?? "i udhëtimit"} e ${n.status === "pranuar" ? "pranoi" : "refuzoi"} kërkesën.`}</strong> Udhëtimi {n.nisja} – {n.destinacioni}.</p>
+        <p>Vendtakimi i udhëtimit: {n.vendtakimi_udhetimit}{n.status === "kerkese" && n.vendtakimi_kerkese ? ` · Udhëtari propozon: ${n.vendtakimi_kerkese}` : ""}</p>
         <p>Kërkesa #{n.kerkesa_id}</p>
         <button type="button" onClick={() => void hape(n)}>Hap kërkesën #{n.kerkesa_id}</button>
       </article>)}
@@ -76,8 +78,9 @@ export default function Njoftimet() {
     {toasts[0] && <aside className="notification-toast" role="status" aria-live="polite">
       <strong>Njoftim i ri</strong>
       <p>{toasts[0].status === "kerkese"
-        ? `${toasts[0].nga_emri ?? "Një udhëtar"} kërkoi një vend.`
+        ? `${toasts[0].nga_emri ?? "Një udhëtar"} kërkoi një vend dhe propozon takimin te ${toasts[0].vendtakimi_kerkese ?? "vendtakimi i udhëtimit"}.`
         : `Shoferi ${toasts[0].nga_emri ?? "i udhëtimit"} e ${toasts[0].status === "pranuar" ? "pranoi" : "refuzoi"} kërkesën #${toasts[0].kerkesa_id}.`}</p>
+      <p>Vendtakimi i udhëtimit: {toasts[0].vendtakimi_udhetimit}</p>
       <button type="button" onClick={() => void hape(toasts[0])}>Hap kërkesën</button>
       <button type="button" aria-label="Mbyll njoftimin" onClick={() => setToasts((radha) => radha.slice(1))}>Mbyll</button>
     </aside>}

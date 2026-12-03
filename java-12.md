@@ -33,6 +33,7 @@ Migrimi `schema-java12.sql` u aplikua në Neon. Ekzekutova `aplikacioni/scripts-
 
 - `aplikacioni/src/app/api/udhetimet/[id]/ndjekja/route.ts` — leximi i sesionit, validimi i trupit/ID-së dhe përgjigjja e API-së.
 - `aplikacioni/schema-java12.sql` — funksioni atomik, kyçja e rreshtit, përditësimi i statusit/vendeve dhe kufizimi kundër vendeve negative.
+- `aplikacioni/schema-vendtakimi.sql` — ruan pikën e takimit të propozuar nga udhëtari; ajo shfaqet te shoferi dhe në njoftim.
 - `aplikacioni/scripts-java12-check.mjs` — skripti që aplikon migrimin, ekzekuton tri provat DB dhe pastron të dhënat fiktive.
 
 ## Prova me kolegun
