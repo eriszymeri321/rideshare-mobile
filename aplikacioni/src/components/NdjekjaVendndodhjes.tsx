@@ -16,9 +16,9 @@ type TeDhena = {
   viewer: { emri: string; roli: "shofer" | "udhetar"; eshteShofer: boolean };
   udhetim: { vende: number };
   kaShoferTjeter: boolean;
-  kerkesaId: number | null;
+  kerkesaId: number | string | null;
   statusKerkese: string | null;
-  kerkesatPerShoferin: { id: number; emri: string; status: "ne_pritje" | "pranuar" | "refuzuar"; eshteKerkesaIme: boolean }[];
+  kerkesatPerShoferin: { id: number | string; emri: string; status: "ne_pritje" | "pranuar" | "refuzuar"; eshteKerkesaIme: boolean }[];
   pozicionet: Pozicioni[];
   eNdaj: boolean;
   mundTaNdaje: boolean;
@@ -201,14 +201,22 @@ export function NdjekjaVendndodhjes({ udhetimId }: { udhetimId: string }) {
     finally { setVeprimNePritje(false); }
   }
 
-  async function pergjigju(kerkesaId: number, vendimi: "prano" | "refuzo") {
+  async function pergjigju(kerkesaId: number | string, vendimi: "prano" | "refuzo") {
     if (veprimNePritje || offline) return;
     setVeprimNePritje(true);
     try {
       await dergo({ veprim: "pergjigju", kerkesaId, vendimi });
       setMesazhi(vendimi === "prano" ? "Kërkesa u pranua; tani mund të ndani vendndodhjen." : "Kërkesa u refuzua.");
       await lexo();
-    } catch (error) { setMesazhi(error instanceof Error ? error.message : "Përgjigjja dështoi."); }
+    } catch (error) {
+      const mesazhiGabimit = error instanceof Error ? error.message : "Përgjigjja dështoi.";
+      if (vendimi === "prano" && mesazhiGabimit.includes("nuk është në pritje ose nuk ka vende të lira")) {
+        setMesazhi("Vendi i fundit u mor nga një kërkesë tjetër. Po përditësojmë vendet dhe statuset.");
+        await lexo();
+      } else {
+        setMesazhi(mesazhiGabimit);
+      }
+    }
     finally { setVeprimNePritje(false); }
   }
 
@@ -261,7 +269,7 @@ export function NdjekjaVendndodhjes({ udhetimId }: { udhetimId: string }) {
           <strong>{k.emri}{k.eshteKerkesaIme ? " (kërkesa jote si udhëtar)" : ""}</strong>
           <span>{k.status === "ne_pritje" ? "Në pritje" : k.status === "pranuar" ? "U pranua" : "U refuzua"}</span>
           {k.status === "ne_pritje" && <>
-            <button type="button" disabled={offline || veprimNePritje || teDhena.udhetim.vende < 1} onClick={() => void pergjigju(k.id, "prano")}>Prano</button>{" "}
+            <button type="button" disabled={offline || veprimNePritje || teDhena.udhetim.vende < 1} title={teDhena.udhetim.vende < 1 ? "Nuk ka më vende të lira." : undefined} onClick={() => void pergjigju(k.id, "prano")}>{teDhena.udhetim.vende < 1 ? "Vendi u zu" : "Prano"}</button>{" "}
             <button type="button" disabled={offline || veprimNePritje} onClick={() => void pergjigju(k.id, "refuzo")}>Refuzo</button>
           </>}
         </article>)}

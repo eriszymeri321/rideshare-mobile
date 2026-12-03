@@ -128,10 +128,15 @@ export async function POST(request: Request, { params }: Context) {
     }
 
     if (body.veprim === "pergjigju") {
-      const kerkesaId = body.kerkesaId;
-      if (typeof kerkesaId !== "number" || !Number.isSafeInteger(kerkesaId) || kerkesaId < 1) {
+      const kerkesaIdTekst = typeof body.kerkesaId === "string"
+        ? body.kerkesaId
+        : typeof body.kerkesaId === "number" && Number.isSafeInteger(body.kerkesaId)
+          ? String(body.kerkesaId)
+          : "";
+      if (!/^\d+$/.test(kerkesaIdTekst) || !Number.isSafeInteger(Number(kerkesaIdTekst)) || Number(kerkesaIdTekst) < 1) {
         return Response.json({ error: "ID-ja e kërkesës duhet të jetë numër i plotë pozitiv." }, { status: 400 });
       }
+      const kerkesaId = Number(kerkesaIdTekst);
       if (ctx.udhetimi.shofer_id !== ctx.profili.id || !["prano", "refuzo"].includes(String(body.vendimi))) {
         return Response.json({ error: "Vetëm shoferi i udhëtimit mund t’i përgjigjet kërkesës." }, { status: 403 });
       }
