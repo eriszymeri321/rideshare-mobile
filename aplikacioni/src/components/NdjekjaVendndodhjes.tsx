@@ -62,7 +62,7 @@ export function NdjekjaVendndodhjes({ udhetimId }: { udhetimId: string }) {
             const statusiNdryshoi = statusiFundit.current !== undefined
               && statusiFundit.current !== teReja.statusKerkese;
             if (teReja.statusKerkese === "pranuar" && (uRikthye || statusiNdryshoi)) {
-              setMesazhi("U pranua! Shoferi e konfirmoi kërkesën tënde.");
+              setMesazhi("Vendi yt u sigurua! Shoferi e pranoi kërkesën.");
             } else if (teReja.statusKerkese === "refuzuar" && (uRikthye || statusiNdryshoi)) {
               setMesazhi("U refuzua. Shoferi nuk mundi ta konfirmojë kërkesën.");
             } else if (uRikthye) {
@@ -206,7 +206,9 @@ export function NdjekjaVendndodhjes({ udhetimId }: { udhetimId: string }) {
     setVeprimNePritje(true);
     try {
       await dergo({ veprim: "pergjigju", kerkesaId, vendimi });
-      setMesazhi(vendimi === "prano" ? "Kërkesa u pranua; tani mund të ndani vendndodhjen." : "Kërkesa u refuzua.");
+      setMesazhi(vendimi === "prano"
+        ? "Kërkesa u pranua. Vendi i udhëtarit u sigurua për këtë udhëtim."
+        : "Kërkesa u refuzua.");
       await lexo();
     } catch (error) {
       const mesazhiGabimit = error instanceof Error ? error.message : "Përgjigjja dështoi.";
@@ -260,7 +262,7 @@ export function NdjekjaVendndodhjes({ udhetimId }: { udhetimId: string }) {
         <span>{teDhena.viewer.roli === "shofer" ? "Kërkesa jote e dërguar si udhëtar" : "Kërkesa ime"}</span>
         <strong className={`request-status request-status-${teDhena.statusKerkese}`}>{etiketaStatusit}</strong>
         {offline && <small>Statusi i fundit i njohur · nuk është konfirmuar që është ende i përditësuar.</small>}
-        {teDhena.statusKerkese === "pranuar" && !offline && <small>Vendi yt është konfirmuar.</small>}
+        {teDhena.statusKerkese === "pranuar" && !offline && <small>Vendi yt është i siguruar për këtë udhëtim.</small>}
         {teDhena.viewer.roli === "shofer" && <small>Kërkesa ruhet edhe pas ndërrimit të rolit. Lidhe udhëtimin me profilin tënd si shofer që ta trajtosh nga lista e kërkesave.</small>}
       </div>}
       {teDhena.viewer.eshteShofer && teDhena.kerkesatPerShoferin.length > 0 && <div className="request-list">
