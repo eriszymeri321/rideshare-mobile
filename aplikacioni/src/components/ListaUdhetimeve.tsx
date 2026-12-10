@@ -8,12 +8,19 @@ export function ListaUdhetimeve({ udhetimet, preferuarat, numri, authenticated }
   udhetimet: Udhetim[]; preferuarat: string[]; numri: number; authenticated: boolean;
 }) {
   const [udhetimetAktuale, setUdhetimetAktuale] = useState(udhetimet);
+  const [filturi, setFilturi] = useState("");
   const [ids, setIds] = useState(() => new Set(preferuarat));
   const idsRef = useRef(new Set(preferuarat));
   const [total, setTotal] = useState(numri);
   const [pending, setPending] = useState(() => new Set<string>());
   const [mesazhi, setMesazhi] = useState("");
   const pendingRef = useRef(new Set<string>());
+  const kerkimi = filturi.trim().toLocaleLowerCase("sq").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const udhetimetEFiltruara = kerkimi
+    ? udhetimetAktuale.filter((udhetim) =>
+      `${udhetim.nisja} ${udhetim.destinacioni} ${udhetim.vendtakimi}`
+        .toLocaleLowerCase("sq").normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(kerkimi))
+    : udhetimetAktuale;
 
   useEffect(() => {
     let ndaluar = false;
@@ -71,9 +78,15 @@ export function ListaUdhetimeve({ udhetimet, preferuarat, numri, authenticated }
       <p>Të preferuarat: <strong>{total}</strong></p>
       {authenticated && <Link className="action" href="/preferuarat">Shiko udhëtimet e mia favorite</Link>}
     </div>
+    <label className="trip-filter">
+      <span>Filtro sipas qytetit ose vendtakimit</span>
+      <input type="search" value={filturi} onChange={(event) => setFilturi(event.target.value)}
+        placeholder="p.sh. Gjilan" autoComplete="off" />
+    </label>
+    <p className="filter-count" aria-live="polite">{udhetimetEFiltruara.length} udhëtime</p>
     <p className="favorite-status" aria-live="polite">{mesazhi}</p>
     <div className="trip-list">
-      {udhetimetAktuale.map((udhetim) => {
+      {udhetimetEFiltruara.map((udhetim) => {
         const saved = ids.has(udhetim.id);
         const waiting = pending.has(udhetim.id);
         return <article className="trip-card" key={udhetim.id}>
@@ -89,5 +102,6 @@ export function ListaUdhetimeve({ udhetimet, preferuarat, numri, authenticated }
         </article>;
       })}
     </div>
+    {udhetimetEFiltruara.length === 0 && <p role="status">Nuk u gjet asnjë udhëtim për këtë filtër.</p>}
   </>;
 }

@@ -8,9 +8,13 @@ import { ListaUdhetimeve } from "@/components/ListaUdhetimeve";
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
+  // Nis leximin e preferimeve paralelisht me listën, në vend që ta presë
+  // deri pasi të përfundojë kërkesa kryesore.
+  const preferimetPromise = lexoPreferimet();
   let udhetimet: Udhetim[];
+  let preferimet: { ids: string[]; count: number; authenticated: boolean };
   try {
-    udhetimet = await lexoUdhetimet();
+    [udhetimet, preferimet] = await Promise.all([lexoUdhetimet(), preferimetPromise]);
   } catch (error) {
     const gabimi = raportoGabiminNeon("lista e udhëtimeve", error);
     return (
@@ -31,13 +35,13 @@ export default async function Home() {
       {udhetimet.length === 0 ? (
         <p>Nuk ka udhëtime për momentin.</p>
       ) : (
-        <ListaMePreferime udhetimet={udhetimet} />
+        <ListaUdhetimeve udhetimet={udhetimet} preferuarat={preferimet.ids} numri={preferimet.count} authenticated={preferimet.authenticated} />
       )}
     </main>
   );
 }
 
-async function ListaMePreferime({ udhetimet }: { udhetimet: Udhetim[] }) {
+async function lexoPreferimet() {
   let ids: string[] = [];
   let count = 0;
   let authenticated = false;
@@ -53,5 +57,5 @@ async function ListaMePreferime({ udhetimet }: { udhetimet: Udhetim[] }) {
   } catch {
     // Faqja e udhëtimeve mbetet e përdorshme edhe kur preferimet s'mund të lexohen.
   }
-  return <ListaUdhetimeve udhetimet={udhetimet} preferuarat={ids} numri={count} authenticated={authenticated} />;
+  return { ids, count, authenticated };
 }

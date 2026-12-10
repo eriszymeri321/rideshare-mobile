@@ -71,6 +71,27 @@ main {
 .favorites-toolbar p {
   margin: 0;
 }
+.trip-filter {
+  display: grid;
+  gap: 6px;
+  margin: 18px 0 4px;
+  font-weight: 700;
+}
+.trip-filter input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #8090aa;
+  border-radius: 8px;
+  background: #121d2c;
+  color: #edf2fc;
+  font: inherit;
+}
+.filter-count {
+  min-height: 1.5em;
+  margin: 8px 0;
+  color: #c0cada;
+}
 .favorite-status {
   min-height: 1.5em;
 }
