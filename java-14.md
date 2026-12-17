@@ -13,12 +13,12 @@
 
 - Komanda: `cd aplikacioni && npm run build`
 - Rezultati: kaloi me Next.js 16.3.8; u gjeneruan faqet statike dhe dinamike.
-- SHA i checkout-it para këtyre ndryshimeve: `405c6b0`. Ndryshimet e Javës 14 nuk janë commit-uar ende.
+- Commit: `9ffe156` (`Complete Java 14 RideShare checks`), shtyrë në `origin/main`.
 
 ## Demonstrimi publik
 
-- URL Vercel: `https://rideshare-mobile-one.vercel.app` (konfigurimi i deployment-it nuk u verifikua nga kjo makinë).
-- Commit i publikuar: i paverifikuar; SHA-ja lokale e mësipërme nuk është provë e deployment-it.
+- URL Vercel: `https://rideshare-mobile-one.vercel.app` (HTTP 200).
+- Commit i publikuar: `9ffe156a7046dbfbdffc2954f25c7fc5de9debb6`; GitHub shënoi deployment-in Production `success`.
 - Prova në dy sesione telefoni dhe rileximi pas rifreskimit: nuk u krye.
 
 ## Nisja lokale
