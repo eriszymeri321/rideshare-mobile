@@ -31,7 +31,7 @@ export function ListaPreferuarave({ udhetimet }: { udhetimet: Udhetim[] }) {
       <div className="trip-list">
         {lista.map((udhetim) => <article className="trip-card" key={udhetim.id}>
           <h2>{udhetim.nisja} – {udhetim.destinacioni}</h2>
-          <p>Ora: {udhetim.ora} · Vende të lira: {udhetim.vende}</p>
+          <p>Data: {udhetim.data} · Ora: {udhetim.ora} · Vende të lira: {udhetim.vende}</p>
           <Link className="action" href={`/udhetimi/${udhetim.id}`}>Shiko detajet</Link>
           <button className="favorite-button" type="button" disabled={nePritje.has(udhetim.id)}
             onClick={() => void hiqe(udhetim.id)}>

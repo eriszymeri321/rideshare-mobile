@@ -30,6 +30,7 @@ export default async function Detajet({
     <main>
       <Link href="/">← Kthehu te lista</Link>
       <h1>{udhetim.nisja} – {udhetim.destinacioni}</h1>
+      <p>Data e nisjes: {udhetim.data}</p>
       <p>Ora: {udhetim.ora}</p>
       <p>Vendtakimi: {udhetim.vendtakimi}</p>
       <PikaNisjes />

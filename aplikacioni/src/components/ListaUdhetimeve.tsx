@@ -91,7 +91,7 @@ export function ListaUdhetimeve({ udhetimet, preferuarat, numri, authenticated }
         const waiting = pending.has(udhetim.id);
         return <article className="trip-card" key={udhetim.id}>
           <h2>{udhetim.nisja} – {udhetim.destinacioni}</h2>
-          <p>Ora: {udhetim.ora} · Vende të lira: {udhetim.vende}</p>
+          <p>Data: {udhetim.data} · Ora: {udhetim.ora} · Vende të lira: {udhetim.vende}</p>
           <p>Vendtakimi: {udhetim.vendtakimi}</p>
           <Link className="action" href={`/udhetimi/${udhetim.id}`}>Shiko detajet</Link>
           {authenticated ? <button className="favorite-button" type="button" disabled={waiting}

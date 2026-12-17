@@ -33,6 +33,8 @@ export function PublikoUdhetim() {
   return <form action={publiko} className="publish-trip-form">
     <h2>Publiko udhëtim</h2>
     <p>Udhëtimi lidhet automatikisht me profilin tënd dhe kërkesat e udhëtarëve shfaqen këtu.</p>
+    <label htmlFor="trip-data">Data e nisjes</label>
+    <input id="trip-data" name="data" type="date" min={new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Belgrade" }).format(new Date())} defaultValue={new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Belgrade" }).format(new Date())} required />
     <label htmlFor="trip-nisja">Nisja</label>
     <input id="trip-nisja" name="nisja" required maxLength={100} placeholder="p.sh. Ferizaj" />
     <label htmlFor="trip-destinacioni">Destinacioni</label>

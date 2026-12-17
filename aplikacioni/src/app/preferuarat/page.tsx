@@ -22,7 +22,7 @@ export default async function Preferuarat() {
   try {
     const sql = getSql();
     const rows = await sql`
-      SELECT u.id, u.nisja, u.destinacioni, u.ora, u.vendtakimi, u.vende
+      SELECT u.id, u.data::text AS data, u.nisja, u.destinacioni, u.ora, u.vendtakimi, u.vende
       FROM udhetimet_preferuara p
       JOIN udhetimet u ON u.id = p.udhetim_id
       WHERE p.github_id = ${profili.id}
