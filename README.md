@@ -20,7 +20,7 @@ Rezultatet e Javës 14 janë te [java-14.md](java-14.md).
 
 Pas migrimeve të tjera, ekzekuto `node scripts-java14-migrate.mjs` nga `aplikacioni/`, ose SQL-në `aplikacioni/schema-java14.sql` në Neon. Migrimi u cakton rreshtave ekzistues datën e ditës kur ekzekutohet. Për udhëtimet e reja, data e nisjes kërkohet në formular.
 
-Administratori fillestar është pronari i këtij repository, me GitHub ID `246877188`. Për të caktuar llogari të tjera, përdor `ADMIN_GITHUB_IDS` me ID numerike të ndara me presje, vendose në `.env.local` dhe në Vercel Production, pastaj bëj redeploy. ID-ja shihet në `/panel` pas hyrjes. Vetëm llogaritë e autorizuara shohin menynë e udhëtimeve të kaluara; serveri refuzon fshirjen e udhëtimeve që ende nuk kanë kaluar. Fshirja është përfundimtare dhe heq kërkesat, njoftimet, vendndodhjet live dhe favoritët e lidhur.
+Administratori fillestar është pronari i këtij repository, me GitHub ID `246877188`. Për të caktuar llogari të tjera, përdor `ADMIN_GITHUB_IDS` me ID numerike të ndara me presje, vendose në `.env.local` dhe në Vercel Production, pastaj bëj redeploy. Në Panel, shoferi sheh dhe mund të fshijë vetëm udhëtimet e veta të kaluara; udhëtari nuk merr këtë mundësi. Administratori mund t’i menaxhojë të gjitha udhëtimet e kaluara. Serveri bllokon fshirjen e udhëtimeve që ende nuk kanë kaluar. Fshirja është përfundimtare dhe heq kërkesat, njoftimet, vendndodhjet live dhe favoritët e lidhur.
 
 ## Vendtakimi i kërkesës
 

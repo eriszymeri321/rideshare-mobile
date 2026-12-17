@@ -29,8 +29,17 @@ export async function gjejUdhetimin(id: string): Promise<Udhetim | undefined> {
   return rows[0] as Udhetim | undefined;
 }
 
-export async function lexoUdhetimetEKaluara() {
+export async function lexoUdhetimetEKaluara(shoferId?: string) {
   const sql = getSql();
+  if (shoferId) {
+    return await sql`
+      SELECT id, data::text AS data, nisja, destinacioni, ora, vendtakimi, vende
+      FROM udhetimet
+      WHERE shofer_id = ${shoferId}
+        AND data + ora::time < (now() AT TIME ZONE 'Europe/Belgrade')
+      ORDER BY data DESC, ora DESC, id
+    ` as Udhetim[];
+  }
   return await sql`
     SELECT id, data::text AS data, nisja, destinacioni, ora, vendtakimi, vende
     FROM udhetimet

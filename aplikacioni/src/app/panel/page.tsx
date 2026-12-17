@@ -29,9 +29,10 @@ export default async function Panel({ searchParams }: {
   } catch {
     return <main><h1>Paneli im</h1><p role="alert">{mesazhet.databaza}</p><Link href="/panel">Provo përsëri</Link></main>;
   }
-  if (p && eshteAdministrator(p.id)) {
+  const administrator = p ? eshteAdministrator(p.id) : false;
+  if (p && (administrator || p.roli === "shofer")) {
     try {
-      udhetimetKaluara = await lexoUdhetimetEKaluara();
+      udhetimetKaluara = await lexoUdhetimetEKaluara(administrator ? undefined : p.id);
     } catch {
       gabimUdhetimesh = true;
     }
@@ -42,9 +43,9 @@ export default async function Panel({ searchParams }: {
     {!p ? <p>Lista është publike. Për panelin hyr me llogarinë tënde GitHub.</p> : <>
       <p>Përshëndetje, {p.emri}. Roli: <strong>{p.roli}</strong>.</p>
       <p>ID ime GitHub: <code>{p.id}</code></p>
-      {eshteAdministrator(p.id) && (gabimUdhetimesh
-        ? <section><h2>Administrimi i udhëtimeve</h2><p role="alert">Nuk mund të lexohen udhëtimet. Kontrollo migrimin e datës në databazë.</p></section>
-        : <ListaUdhetimeveKaluara udhetimet={udhetimetKaluara ?? []} />)}
+      {(administrator || p.roli === "shofer") && (gabimUdhetimesh
+        ? <section><h2>{administrator ? "Administrimi i udhëtimeve" : "Udhëtimet e mia"}</h2><p role="alert">Nuk mund të lexohen udhëtimet. Kontrollo migrimin e datës në databazë.</p></section>
+        : <ListaUdhetimeveKaluara udhetimet={udhetimetKaluara ?? []} administrator={administrator} />)}
       <form action={ruajRolin}>
         <label htmlFor="roli">Roli im në RideShare</label>{" "}
         <select id="roli" name="roli" defaultValue={p.roli}>
