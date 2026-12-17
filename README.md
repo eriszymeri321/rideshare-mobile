@@ -1,5 +1,21 @@
 # RideShare
 
+## Java 14 · provat dhe nisja lokale
+
+Projekti Next.js ndodhet në `aplikacioni/`.
+
+```bash
+cd aplikacioni
+npm ci
+npm test
+npm run build
+npm run dev
+```
+
+Kopjo `.env.local` lokalisht me `DATABASE_URL`, `GITHUB_ID`, `GITHUB_SECRET` dhe `NEXTAUTH_SECRET`. Përdor databazë prove të veçuar. `npm test` aplikon migrimet e nevojshme Java 12 dhe krijon/pastron rreshta fiktivë në databazë; kërkon `DATABASE_URL`. Testi mbulon pranimin e vlefshëm, kërkesë pas zënies së vendit të fundit dhe përpjekje nga shoferi tjetër. Mos publiko skedarin e mjedisit.
+
+Rezultatet e Javës 14 janë te [java-14.md](java-14.md).
+
 ## Vendtakimi i kërkesës
 
 1. Pas `schema-java08.sql`, ekzekuto `aplikacioni/schema-vendtakimi.sql` në Neon. Migrimi shton vendtakimin te kërkesa e udhëtarit dhe mund të ekzekutohet sërish.

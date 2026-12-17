@@ -20,6 +20,9 @@ const driver = `java12-test-driver-${suffix}`;
 const travelerA = `java12-test-a-${suffix}`;
 const travelerB = `java12-test-b-${suffix}`;
 const tripAccept = `java12-test-accept-${suffix}`;
+const otherDriver = `java12-test-other-driver-${suffix}`;
+const tripUnauthorized = `java12-test-unauthorized-${suffix}`;
+const tripFull = `java12-test-full-${suffix}`;
 const tripRefuse = `java12-test-refuse-${suffix}`;
 const tripRace = `java12-test-race-${suffix}`;
 let fixtureCreated = false;
@@ -31,6 +34,8 @@ try {
   fixtureCreated = true;
   await sql`INSERT INTO udhetimet (id, nisja, destinacioni, ora, vendtakimi, vende, shofer_id) VALUES
     (${tripAccept}, 'Java 12', 'Test', '08:00', 'Fiktive', 2, ${driver}),
+    (${tripUnauthorized}, 'Java 14', 'Test', '08:00', 'Fiktive', 1, ${driver}),
+    (${tripFull}, 'Java 14', 'Test', '08:00', 'Fiktive', 1, ${driver}),
     (${tripRefuse}, 'Java 12', 'Test', '08:00', 'Fiktive', 2, ${driver}),
     (${tripRace}, 'Java 12', 'Test', '08:00', 'Fiktive', 1, ${driver})`;
   const [accepted] = await sql`INSERT INTO kerkesat_udhetimit (udhetim_id, udhetar_id, vendtakimi)
@@ -38,6 +43,17 @@ try {
   const firstAccept = await sql`SELECT prano_kerkesen_udhetimi(${tripAccept}, ${accepted.id}, ${driver}) AS ok`;
   const duplicateAccept = await sql`SELECT prano_kerkesen_udhetimi(${tripAccept}, ${accepted.id}, ${driver}) AS ok`;
   const acceptState = await sql`SELECT u.vende, k.status, k.vendtakimi FROM udhetimet u JOIN kerkesat_udhetimit k ON k.udhetim_id=u.id WHERE u.id=${tripAccept}`;
+
+  const [unauthorized] = await sql`INSERT INTO kerkesat_udhetimit (udhetim_id, udhetar_id, vendtakimi)
+    VALUES (${tripUnauthorized}, ${travelerA}, 'Hyrja kryesore') RETURNING id`;
+  const deniedAccept = await sql`SELECT prano_kerkesen_udhetimi(${tripUnauthorized}, ${unauthorized.id}, ${otherDriver}) AS ok`;
+  const unauthorizedState = await sql`SELECT u.vende, k.status FROM udhetimet u JOIN kerkesat_udhetimit k ON k.udhetim_id=u.id WHERE u.id=${tripUnauthorized}`;
+
+  const fullRequests = await sql`INSERT INTO kerkesat_udhetimit (udhetim_id, udhetar_id, vendtakimi) VALUES
+    (${tripFull}, ${travelerA}, 'Hyrja A'), (${tripFull}, ${travelerB}, 'Hyrja B') RETURNING id`;
+  const fullFirst = await sql`SELECT prano_kerkesen_udhetimi(${tripFull}, ${fullRequests[0].id}, ${driver}) AS ok`;
+  const fullSecond = await sql`SELECT prano_kerkesen_udhetimi(${tripFull}, ${fullRequests[1].id}, ${driver}) AS ok`;
+  const fullState = await sql`SELECT u.vende, k.status FROM udhetimet u JOIN kerkesat_udhetimit k ON k.udhetim_id=u.id WHERE u.id=${tripFull} ORDER BY k.id`;
 
   const [refused] = await sql`INSERT INTO kerkesat_udhetimit (udhetim_id, udhetar_id, vendtakimi)
     VALUES (${tripRefuse}, ${travelerA}, 'Stacioni i autobusëve') RETURNING id`;
@@ -63,6 +79,14 @@ try {
     WHERE udhetim_id=${tripRace} GROUP BY status`;
 
   assert.equal(firstAccept[0].ok, true, "Pranimi i parë duhet të ketë sukses");
+  assert.equal(deniedAccept[0].ok, false, "Shoferi tjetër nuk duhet të pranojë kërkesën");
+  assert.equal(Number(unauthorizedState[0].vende), 1, "Pranimi pa leje nuk duhet të ulë vendet");
+  assert.equal(unauthorizedState[0].status, "ne_pritje", "Kërkesa pa leje duhet të mbetet në pritje");
+  assert.equal(fullFirst[0].ok, true, "Pranimi i parë duhet të zërë vendin e fundit");
+  assert.equal(fullSecond[0].ok, false, "Kërkesa pas zënies së vendit të fundit duhet refuzuar");
+  assert.equal(Number(fullState[0].vende), 0, "Udhëtimi i plotë duhet të ketë zero vende");
+  assert.equal(fullState[0].status, "pranuar");
+  assert.equal(fullState[1].status, "refuzuar");
   assert.equal(duplicateAccept[0].ok, false, "Përsëritja nuk duhet të ketë sukses");
   assert.equal(Number(acceptState[0].vende), 1, "Pranimi duhet të ulë vetëm një vend");
   assert.equal(acceptState[0].status, "pranuar");
@@ -86,7 +110,7 @@ try {
   }, null, 2));
 } finally {
   if (fixtureCreated) {
-    await sql`DELETE FROM udhetimet WHERE id IN (${tripAccept}, ${tripRefuse}, ${tripRace})`;
-    await sql`DELETE FROM profilet WHERE github_id IN (${driver}, ${travelerA}, ${travelerB})`;
+    await sql`DELETE FROM udhetimet WHERE id IN (${tripAccept}, ${tripUnauthorized}, ${tripFull}, ${tripRefuse}, ${tripRace})`;
+    await sql`DELETE FROM profilet WHERE github_id IN (${driver}, ${otherDriver}, ${travelerA}, ${travelerB})`;
   }
 }
