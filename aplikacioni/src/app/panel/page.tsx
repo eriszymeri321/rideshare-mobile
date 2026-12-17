@@ -32,7 +32,7 @@ export default async function Panel({ searchParams }: {
   const administrator = p ? eshteAdministrator(p.id) : false;
   if (p && (administrator || p.roli === "shofer")) {
     try {
-      udhetimetKaluara = await lexoUdhetimetEKaluara(administrator ? undefined : p.id);
+      udhetimetKaluara = await lexoUdhetimetEKaluara();
     } catch {
       gabimUdhetimesh = true;
     }

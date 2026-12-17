@@ -27,8 +27,8 @@ export function ListaUdhetimeveKaluara({ udhetimet, administrator = false }: { u
   }
 
   return <section aria-labelledby="udhetime-kaluara">
-    <h2 id="udhetime-kaluara">{administrator ? "Administrimi i udhëtimeve të kaluara" : "Udhëtimet e mia të kaluara"}</h2>
-    <p>{administrator ? "Mund të fshish çdo udhëtim të kaluar." : "Mund të fshish vetëm udhëtimet e tua të kaluara."} Fshirja heq edhe kërkesat, njoftimet dhe favoritët e lidhur.</p>
+    <h2 id="udhetime-kaluara">{administrator ? "Administrimi i udhëtimeve të kaluara" : "Udhëtimet e kaluara"}</h2>
+    <p>{administrator ? "Administratori mund t’i fshijë të gjitha." : "Shoferi mund t’i fshijë udhëtimet e kaluara."} Fshirja heq edhe kërkesat, njoftimet dhe favoritët e lidhur.</p>
     {mesazhi && <p role="status">{mesazhi}</p>}
     {udhetimet.length === 0 ? <p>Nuk ka udhëtime të kaluara për t’u fshirë.</p> : <ul>
       {udhetimet.map((udhetim) => <li key={udhetim.id}>

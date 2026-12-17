@@ -18,10 +18,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
         AND data + ora::time < (now() AT TIME ZONE 'Europe/Belgrade')
         AND (
           ${administrator}
-          OR (
-            shofer_id = ${session.user.id}
-            AND EXISTS (SELECT 1 FROM profilet WHERE github_id = ${session.user.id} AND roli = 'shofer')
-          )
+          OR EXISTS (SELECT 1 FROM profilet WHERE github_id = ${session.user.id} AND roli = 'shofer')
         )
       RETURNING id`;
     if (!deleted.length) return Response.json({ error: "Udhëtimi nuk u gjet, nuk është i yti, ose ende nuk ka kaluar." }, { status: 404 });
